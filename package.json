@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "previa": "vite build --mode previa",
     "servidor": "wrangler dev",
-    "publicar": "npm run build && wrangler deploy"
+    "publicar": "wrangler deploy"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
