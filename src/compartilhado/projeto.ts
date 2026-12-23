@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { distribuir } from './disposicao';
 
 /** Todas as medidas são em centímetros. */
 const cm = z.number().positive().max(1000);
@@ -16,8 +17,8 @@ export const Pedra = z.object({ nome: z.string(), acabamento: z.enum(ACABAMENTOS
 const pedra = z.number().int().min(0).max(9);
 
 export const Recorte = z.object({
-  tipo: z.enum(['cuba', 'cooktop', 'tanque']),
-  /** Cubas de lavatório costumam ser ovais. */
+  tipo: z.enum(['cuba', 'cooktop', 'tanque', 'esculpido']),
+  /** Só a cuba pode ser oval. O esculpido é lavatório cavado na própria pedra. */
   formato: z.enum(['retangular', 'oval']),
   largura: cm,
   profundidade: cm,
@@ -97,12 +98,46 @@ export const Fechamento = z.object({
   supostos,
 });
 
-export const Peca = z.discriminatedUnion('tipo', [Bancada, Churrasqueira, Saia, Rodabanca, Fechamento]);
+/** Pedra no chão de um vão de porta. */
+export const Soleira = z.object({
+  tipo: z.literal('soleira'),
+  id,
+  largura: cm,
+  /** Costuma ser a largura da parede. */
+  profundidade: cm,
+  /** Espessura da pedra. */
+  altura: cm,
+  posicao: Posicao,
+  pedra,
+  supostos,
+});
+
+export const Tumulo = z.object({
+  tipo: z.literal('tumulo'),
+  id,
+  largura: cm,
+  /** Comprimento, da cabeceira até os pés. */
+  profundidade: cm,
+  /** Do chão até o topo do tampo. */
+  altura: cm,
+  /** Quanto a cabeceira sobe acima do tampo. Zero é sem cabeceira. */
+  cabeceira: z.number().min(0).max(300),
+  cruz: z.boolean(),
+  posicao: Posicao,
+  pedra,
+  supostos,
+});
+
+export const Peca = z.discriminatedUnion('tipo', [Bancada, Churrasqueira, Saia, Rodabanca, Fechamento, Soleira, Tumulo]);
+
+/** Onde o desenho fica quando todos aparecem juntos no mesmo ambiente. */
+export const LUGARES = ['fundo', 'esquerda', 'direita', 'ilha'] as const;
 
 /** Um dos desenhos da folha: um ambiente, com as suas peças. */
 export const Desenho = z.object({
   /** Curto, como "Cozinha" ou "Tanque 200 × 60". */
   nome: z.string(),
+  lugar: z.enum(LUGARES),
   pedras: z.array(Pedra).min(1),
   /** Do chão até o topo da bancada. */
   alturaBancada: cm,
@@ -110,13 +145,20 @@ export const Desenho = z.object({
   supostos,
 });
 
+/** Projetos salvos antes de existir "lugar" continuam abrindo. */
+function atualizar(p: unknown) {
+  const desenhos = (p as { desenhos?: unknown } | null)?.desenhos;
+  if (!Array.isArray(desenhos) || desenhos.every(d => d?.lugar) || !desenhos.every(d => Array.isArray(d?.pecas) && Array.isArray(d?.supostos))) return p;
+  return { ...(p as object), desenhos: distribuir(desenhos.map(d => (d.lugar ? d : { ...d, lugar: 'fundo', supostos: [...d.supostos, 'lugar'] }))) };
+}
+
 /** O pedido de um cliente: um valor só, com um ou mais desenhos. */
-export const Projeto = z.object({
+export const Projeto = z.preprocess(atualizar, z.object({
   cliente: z.string(),
   /** Em reais, digitado pela marmoraria. Nulo aparece como "A confirmar". */
   valor: z.number().nonnegative().nullable(),
   desenhos: z.array(Desenho).min(1),
-});
+}));
 
 export type Pedra = z.infer<typeof Pedra>;
 export type Desenho = z.infer<typeof Desenho>;
@@ -124,6 +166,8 @@ export type Fechamento = z.infer<typeof Fechamento>;
 export type Projeto = z.infer<typeof Projeto>;
 export type Peca = z.infer<typeof Peca>;
 export type Bancada = z.infer<typeof Bancada>;
+export type Soleira = z.infer<typeof Soleira>;
+export type Tumulo = z.infer<typeof Tumulo>;
 export type Churrasqueira = z.infer<typeof Churrasqueira>;
 export type Recorte = z.infer<typeof Recorte>;
 
@@ -137,6 +181,9 @@ export const PADRAO = {
   cuba: { largura: 46, profundidade: 34 },
   cooktop: { largura: 58, profundidade: 50 },
   tanque: { largura: 55, profundidade: 45 },
+  esculpido: { largura: 50, profundidade: 34 },
+  soleira: { largura: 80, profundidade: 15, altura: 2 },
+  tumulo: { largura: 90, profundidade: 210, altura: 50, cabeceira: 50 },
   churrasqueira: { largura: 64, profundidade: 60, altura: 153 },
 } as const;
 

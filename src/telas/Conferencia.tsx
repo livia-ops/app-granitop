@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { conferir, fechamentos, volumes } from '../compartilhado/disposicao';
+import { conferir, ehVolume, fechamentos, temBancada, volumes } from '../compartilhado/disposicao';
 import * as ed from '../compartilhado/edicao';
 import { ACABAMENTOS, type Bancada, CORES, type Desenho, type Fechamento, type Peca, type Projeto, type Recorte } from '../compartilhado/projeto';
 import { Abas } from './Abas';
 import { Logo } from './Logo';
 import { lerCm, lerReais, reais } from '../compartilhado/valores';
 
-const NOMES = { bancada: 'Bancada', churrasqueira: 'Churrasqueira aérea', saia: 'Borda', rodabanca: 'Rodabanca' } as const;
-const RECORTES = { cuba: 'Cuba', cooktop: 'Cooktop', tanque: 'Tanque' } as const;
+const NOMES = { bancada: 'Bancada', churrasqueira: 'Churrasqueira aérea', saia: 'Borda', rodabanca: 'Rodabanca', soleira: 'Soleira', tumulo: 'Túmulo' } as const;
+const RECORTES = { cuba: 'Cuba', cooktop: 'Cooktop', tanque: 'Tanque', esculpido: 'Lavatório esculpido' } as const;
+const LUGAR = { fundo: 'Parede do fundo', esquerda: 'Parede esquerda', direita: 'Parede direita', ilha: 'No meio (ilha)' } as const;
 const PAREDES = { fundo: 'Fundo', esquerda: 'Lateral esquerda', direita: 'Lateral direita' } as const;
 const PLACAS = { esquerda: 'Ponta esquerda', direita: 'Ponta direita', meio: 'No meio', frente: 'Na frente' } as const;
 const LADOS = { frente: 'Frente', esquerda: 'Ponta esquerda', direita: 'Ponta direita' } as const;
@@ -80,16 +81,18 @@ function CartaoFechamento({ p, b, f, mudar }: { p: Desenho; b: Bancada; f: Fecha
 function CartaoPeca({ p, q, mudar }: { p: Desenho; q: Exclude<Peca, Fechamento>; mudar: (p: Desenho) => void }) {
   const m = (campo: 'largura' | 'profundidade' | 'altura', nome: string, valor: number) =>
     <Medida nome={nome} valor={valor} suposto={q.supostos.includes(campo)} mudar={v => mudar(ed.mudarMedida(p, q.id, campo, v))} />;
-  const volume = q.tipo === 'bancada' || q.tipo === 'churrasqueira';
+  const volume = ehVolume(q), noChao = q.tipo === 'soleira' || q.tipo === 'tumulo';
   const fila = volume ? volumes(p).filter(v => v.posicao.parede === q.posicao.parede).sort((a, b) => a.posicao.distancia - b.posicao.distancia) : [];
   const lugar = volume ? fila.indexOf(q) : -1, lateral = volume && q.posicao.parede !== 'fundo';
   return (
     <section className="cartao">
       <h2>{NOMES[q.tipo]}{q.tipo === 'bancada' && ` ${String(q.largura).replace('.', ',')} × ${String(q.profundidade).replace('.', ',')}`}</h2>
       <div className="medidas">
-        {volume && <>{m('largura', 'Largura', q.largura)}{m('profundidade', 'Profundidade', q.profundidade)}</>}
-        {m('altura', q.tipo === 'bancada' ? 'Espessura' : 'Altura', q.altura)}
-        {volume && <Escolha nome="Encostada em" valor={q.posicao.parede} opcoes={PAREDES} suposto={q.supostos.includes('posicao')} mudar={v => mudar(ed.mudarParede(p, q.id, v))} />}
+        {volume && <>{m('largura', 'Largura', q.largura)}{m('profundidade', q.tipo === 'tumulo' ? 'Comprimento' : 'Profundidade', q.profundidade)}</>}
+        {m('altura', q.tipo === 'bancada' || q.tipo === 'soleira' ? 'Espessura' : 'Altura', q.altura)}
+        {q.tipo === 'tumulo' && <Medida nome="Cabeceira acima do tampo" minimo={0} valor={q.cabeceira} suposto={q.supostos.includes('cabeceira')} mudar={cabeceira => mudar(ed.mudarPeca(p, q.id, { cabeceira }))} />}
+        {q.tipo === 'tumulo' && <Escolha nome="Cruz" valor={q.cruz ? 'sim' : 'nao'} opcoes={{ nao: 'Sem cruz', sim: 'Com cruz' }} suposto={q.supostos.includes('cruz')} mudar={v => mudar(ed.mudarPeca(p, q.id, { cruz: v === 'sim' }))} />}
+        {volume && !noChao && <Escolha nome="Encostada em" valor={q.posicao.parede} opcoes={PAREDES} suposto={q.supostos.includes('posicao')} mudar={v => mudar(ed.mudarParede(p, q.id, v))} />}
         <Cor p={p} q={q} mudar={mudar} />
       </div>
       {q.tipo === 'saia' && <fieldset><legend>Onde aparece</legend>{chaves(LADOS).map(l => (
@@ -167,7 +170,7 @@ export function Conferencia({ projeto, aberto, abrir, duvidas, foto, mudar: muda
       {foto && <details><summary>Ver o rascunho</summary><img src={foto} alt="Rascunho enviado" /></details>}
       {duvidas.length > 0 && <section className="aviso"><h2>Dúvidas da leitura</h2><ul>{duvidas.map(d => <li key={d}>{d}</li>)}</ul></section>}
       <Orcamento projeto={projeto} mudar={mudarProjeto} />
-      {varios && <p className="explica">A folha tem {desenhos.length} desenhos. Confira um por um:</p>}
+      {varios && <p className="explica">A folha tem {desenhos.length} desenhos. Confira um por um. O lugar no ambiente vale para a imagem com tudo junto.</p>}
       <Abas projeto={projeto} aberto={aberto} abrir={abrir} />
       <div key={aberto}>
         {ed.temSuposto(p) && <p className="explica"><span className="marca">suposto</span> é medida padrão que ninguém informou. Corrija, ou toque na marca se estiver certa. Medida suposta não aparece como cota no 3D.
@@ -176,7 +179,8 @@ export function Conferencia({ projeto, aberto, abrir, duvidas, foto, mudar: muda
           <h2>Desenho</h2>
           <div className="medidas">
             <label className="medida">Nome<input value={p.nome} maxLength={40} onChange={e => mudar({ ...p, nome: e.target.value })} /></label>
-            <Medida nome="Altura da bancada" valor={p.alturaBancada} suposto={p.supostos.includes('alturaBancada')} mudar={alturaBancada => mudar({ ...p, alturaBancada, supostos: p.supostos.filter(s => s !== 'alturaBancada') })} />
+            {temBancada(p) && <Medida nome="Altura da bancada" valor={p.alturaBancada} suposto={p.supostos.includes('alturaBancada')} mudar={alturaBancada => mudar({ ...p, alturaBancada, supostos: p.supostos.filter(s => s !== 'alturaBancada') })} />}
+            {varios && <Escolha nome="Lugar no ambiente" valor={p.lugar} opcoes={LUGAR} suposto={p.supostos.includes('lugar')} mudar={lugar => mudar({ ...p, lugar, supostos: p.supostos.filter(s => s !== 'lugar') })} />}
           </div>
           {varios && <button type="button" className="leve" onClick={() => {
             if (!confirm(`Tirar "${p.nome}" do projeto?`)) return;

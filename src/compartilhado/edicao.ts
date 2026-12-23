@@ -1,4 +1,4 @@
-import { volumes, type Volume } from './disposicao';
+import { ehVolume, volumes, type Volume } from './disposicao';
 import { type Bancada, type Desenho, type Fechamento, PADRAO, type Peca, type Pedra, type Recorte } from './projeto';
 
 /** Mudanças feitas na conferência. Nenhuma altera o projeto recebido. */
@@ -40,7 +40,7 @@ export const mudarMedida = (p: Desenho, id: string, campo: 'largura' | 'profundi
   if (q.tipo === 'fechamento') return;
   tirarSuposto(q, campo);
   if (campo === 'altura') { q.altura = valor; return; }
-  if (q.tipo !== 'bancada' && q.tipo !== 'churrasqueira') return;
+  if (!ehVolume(q)) return;
   const placas = c.pecas.filter((o): o is Fechamento => o.tipo === 'fechamento' && o.bancada === id);
   if (campo === 'profundidade') {
     for (const f of placas) if (f.sentido === 'lateral' && f.largura === q.profundidade) f.largura = valor;
@@ -85,7 +85,7 @@ export const mudarParede = (p: Desenho, id: string, parede: Parede) => editar(p,
 export const remover = (p: Desenho, id: string) => editar(p, c => {
   const q = achar(c, id);
   comCantos(c, () => {
-    if (q.tipo === 'bancada' || q.tipo === 'churrasqueira') empurrar(c, q.posicao.parede, q.posicao.distancia + q.largura, -q.largura, id);
+    if (ehVolume(q)) empurrar(c, q.posicao.parede, q.posicao.distancia + q.largura, -q.largura, id);
     c.pecas = c.pecas.filter(o => o !== q && !(o.tipo === 'fechamento' && o.bancada === id));
   });
 });
@@ -101,6 +101,10 @@ export const adicionar = (p: Desenho, tipo: Exclude<Peca['tipo'], 'fechamento'>)
   comCantos(c, () => {
     if (tipo === 'bancada') c.pecas.push({ tipo, id, largura: 100, profundidade: PADRAO.profundidade, altura: PADRAO.espessura, posicao, recortes: [], pedra, supostos: ['largura', 'profundidade', 'altura'] });
     if (tipo === 'churrasqueira') c.pecas.push({ tipo, id, ...PADRAO.churrasqueira, posicao, pedra, supostos: ['largura', 'profundidade', 'altura'] });
+    // Soltas no chão, com um vão entre elas.
+    const solta = { parede: 'fundo' as const, distancia: posicao.distancia + (posicao.distancia ? 50 : 0) };
+    if (tipo === 'soleira') c.pecas.push({ tipo, id, ...PADRAO.soleira, posicao: solta, pedra, supostos: ['largura', 'profundidade', 'altura'] });
+    if (tipo === 'tumulo') c.pecas.push({ tipo, id, ...PADRAO.tumulo, cruz: false, posicao: solta, pedra, supostos: ['largura', 'profundidade', 'altura', 'cabeceira', 'cruz'] });
     if (tipo === 'saia') c.pecas.push({ tipo, id, altura: PADRAO.saia, lados: ['frente', 'esquerda', 'direita'], pedra, supostos: ['altura'] });
     if (tipo === 'rodabanca') c.pecas.push({ tipo, id, altura: PADRAO.rodabanca, pedra, supostos: ['altura'] });
   });
@@ -130,7 +134,7 @@ export const temSuposto = (p: Desenho) =>
   [p, ...p.pedras, ...p.pecas, ...p.pecas.flatMap(q => (q.tipo === 'bancada' ? q.recortes : []))].some(o => o.supostos.length > 0);
 
 /** Muda campos simples de uma peça, sem mexer nas vizinhas. */
-export const mudarPeca = (p: Desenho, id: string, m: { pedra?: number } & Partial<Pick<Fechamento, 'sentido' | 'posicao' | 'largura' | 'espessura'>> & { lados?: ('frente' | 'esquerda' | 'direita')[] }) => editar(p, c => {
+export const mudarPeca = (p: Desenho, id: string, m: { pedra?: number; cabeceira?: number; cruz?: boolean } & Partial<Pick<Fechamento, 'sentido' | 'posicao' | 'largura' | 'espessura'>> & { lados?: ('frente' | 'esquerda' | 'direita')[] }) => editar(p, c => {
   const q = achar(c, id);
   // Placa da ponta direita continua na ponta quando a espessura muda.
   if (q.tipo === 'fechamento' && m.espessura !== undefined && lugarDaPlaca(q, achar(c, q.bancada) as Bancada) === 'direita') q.posicao += q.espessura - m.espessura;

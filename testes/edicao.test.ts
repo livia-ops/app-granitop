@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bancadas, conferir } from '../src/compartilhado/disposicao';
 import * as ed from '../src/compartilhado/edicao';
-import { diogo, saoGabriel, testeEmL } from '../src/compartilhado/exemplos';
+import { diogo, saoGabriel, soleiras, testeEmL } from '../src/compartilhado/exemplos';
 import type { Desenho, Fechamento } from '../src/compartilhado/projeto';
 import { lerCm, lerReais } from '../src/compartilhado/valores';
 
@@ -49,6 +49,12 @@ describe('conferência', () => {
     expect(placas(p)).toEqual([['lateral', 138, 55], ['frontal', 0, 140]]);
     expect(conferir(p)).toEqual([]);
     expect(placas(ed.remover(p, 'b128'))).toEqual([]);
+  });
+  it('soleira e túmulo entram soltos e mudam de medida', () => {
+    let p = ed.adicionar(ed.adicionar(soleiras, 'soleira'), 'tumulo');
+    p = ed.mudarMedida(p, 's1', 'largura', 90);
+    expect(p.pecas.map(q => 'posicao' in q && typeof q.posicao === 'object' && q.posicao.distancia)).toEqual([0, 140, 310, 440]);
+    expect(conferir(p)).toEqual([]);
   });
   it('tirar uma cor passa as peças para a primeira', () => {
     const p = ed.removerPedra(testeEmL, 1);

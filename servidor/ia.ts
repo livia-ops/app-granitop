@@ -3,6 +3,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
 import { Alteracao, Leitura } from '../src/compartilhado/leitura';
 import type { Desenho, Peca } from '../src/compartilhado/projeto';
+import { distribuir, temBancada } from '../src/compartilhado/disposicao';
 import { ALTERAR, LER } from './instrucoes';
 
 /** Erro com mensagem pronta para mostrar a quem usa o app. */
@@ -46,7 +47,7 @@ export function arrumar<T extends Desenho>(d: T): T {
     return q.tipo === 'fechamento' ? { ...q, ...base, bancada: novo.get(q.bancada) ?? '' } : { ...q, ...base };
   });
   const bancadas = new Set(pecas.filter(q => q.tipo === 'bancada').map(q => q.id));
-  return { ...d, pecas: pecas.filter(q => q.tipo !== 'fechamento' || bancadas.has(q.bancada)) };
+  return { ...d, supostos: temBancada(d) ? d.supostos : d.supostos.filter(s => s !== 'alturaBancada'), pecas: pecas.filter(q => q.tipo !== 'fechamento' || bancadas.has(q.bancada)) };
 }
 
 export async function ler(chave: string, { foto, descricao, cor }: { foto: string | null; descricao: string; cor: string }): Promise<Leitura> {
@@ -54,7 +55,7 @@ export async function ler(chave: string, { foto, descricao, cor }: { foto: strin
   if (foto) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: foto } });
   content.push({ type: 'text', text: `<cor_do_granito>${cor.trim() || '(não informada)'}</cor_do_granito>\n<descricao>\n${descricao.trim() || '(sem descrição)'}\n</descricao>` });
   const r = await pedir(chave, Leitura, LER, 'medium', content);
-  return { ...r, desenhos: r.desenhos.map(arrumar) };
+  return { ...r, desenhos: distribuir(r.desenhos.map(arrumar)) };
 }
 
 /** Envia só o desenho aberto: custa menos e não mexe nos outros. */

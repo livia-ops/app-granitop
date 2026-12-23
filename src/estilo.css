@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .tela3d{display:flex;flex-direction:column;height:100%}
 nav{display:flex;gap:4px;margin:12px 18px 0;padding:4px;border-radius:26px;background:var(--cartao);box-shadow:var(--sombra)}
 nav button{flex:1;min-height:44px;padding:0 6px;border-color:transparent;background:none;font-size:.875rem}
-nav.abas{margin:8px 12px 0;overflow-x:auto;scrollbar-width:none}
+nav.abas{flex:none;margin:8px 12px 0;overflow-x:auto;scrollbar-width:none}
 nav.abas button{flex:1 0 auto;padding:0 14px}
 .folha nav.abas{margin:12px 0 0}
 header{padding:14px 18px 6px}
@@ -92,7 +92,7 @@ label small{display:block;margin-top:6px;color:var(--mute);font-weight:400;font-
 .explica{margin-top:14px;font-size:.9375rem}
 .explica .leve{display:block;padding:0}
 .medidas{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px 12px;margin-top:12px;align-items:end}
-.medidas:has(.suposta){align-items:start}
+.medidas:has(.suposta,small){align-items:start}
 .medida{font-size:.8125rem}
 .medida span{display:flex;align-items:center;gap:6px;font-weight:400;color:var(--mute)}
 .medida span input{color:var(--fg)}

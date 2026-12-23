@@ -3,6 +3,7 @@ import type { Leitura } from './compartilhado/leitura';
 import type { Visor } from './cena/visor';
 import { novoId, Projeto } from './compartilhado/projeto';
 import { lerReais } from './compartilhado/valores';
+import { TUDO } from './telas/Abas';
 import { Alterar } from './telas/Alterar';
 import { api, SemSessao } from './telas/api';
 import { Conferencia } from './telas/Conferencia';
@@ -68,15 +69,15 @@ export function App() {
         const lido = Projeto.safeParse(await comSessao(api.abrir(id)));
         if (!lido.success) throw new Error('Este projeto é de uma versão antiga e não abre mais.');
         limpar();
-        setR({ ...VAZIO, tela: 'projeto', id, projeto: lido.data });
+        setR({ ...VAZIO, tela: 'projeto', id, projeto: lido.data, aberto: TUDO });
       }}
       apagar={async id => { await comSessao(api.apagar(id)); if (id === r.id) setR({ ...VAZIO, tela: 'projetos' }); }} />
   );
 
-  const { projeto } = r, i = Math.min(r.aberto, (projeto?.desenhos.length ?? 1) - 1), abrir = (aberto: number) => mudar({ aberto });
+  const { projeto } = r, total = projeto?.desenhos.length ?? 1, i = total > 1 ? Math.min(r.aberto, total - 1) : 0, um = Math.max(i, 0), abrir = (aberto: number) => mudar({ aberto });
   if (projeto && r.tela === 'conferencia') return (
-    <Conferencia projeto={projeto} aberto={i} abrir={abrir} duvidas={r.duvidas} foto={foto} mudar={p => { setAnterior(null); mudar({ projeto: p }); }}
-      voltar={() => mudar({ tela: 'pedido' })} gerar={() => mudar({ tela: 'projeto' })} />
+    <Conferencia projeto={projeto} aberto={um} abrir={abrir} duvidas={r.duvidas} foto={foto} mudar={p => { setAnterior(null); mudar({ projeto: p }); }}
+      voltar={() => mudar({ tela: 'pedido' })} gerar={() => mudar({ tela: 'projeto', aberto: TUDO })} />
   );
   if (projeto && r.tela === 'projeto') return (
     <div className="tela3d">
@@ -85,12 +86,12 @@ export function App() {
         <button type="button" className="leve" onClick={() => { if (salvo === 'salvo' || confirm('Este projeto ainda não foi salvo. Começar outro mesmo assim?')) limpar(); }}>Novo</button>
       </span>} />
       <Enviar key={`${r.id} ${i}`} projeto={projeto} aberto={i} id={r.id} salvo={salvo} tentarSalvar={() => setTentativa(t => t + 1)} visor={visor} />
-      <Alterar key={i} nome={projeto.desenhos.length > 1 ? projeto.desenhos[i].nome : ''} conferir={() => mudar({ tela: 'conferencia' })}
+      <Alterar key={i} geral={i === TUDO} nome={total > 1 && i !== TUDO ? projeto.desenhos[i].nome : ''} conferir={() => mudar({ tela: 'conferencia' })}
         desfazer={anterior && (() => { mudar({ projeto: anterior }); setAnterior(null); })}
         alterar={async pedido => {
-          const { resposta, ...novo } = await comSessao(api.alterar(projeto.desenhos[i], pedido));
+          const { resposta, ...novo } = await comSessao(api.alterar(projeto.desenhos[um], pedido));
           setAnterior(projeto);
-          setR(a => ({ ...a, projeto: a.projeto && { ...a.projeto, desenhos: a.projeto.desenhos.map((d, n) => (n === i ? novo : d)) } }));
+          setR(a => ({ ...a, projeto: a.projeto && { ...a.projeto, desenhos: a.projeto.desenhos.map((d, n) => (n === um ? novo : d)) } }));
           return resposta;
         }} />
     </div>

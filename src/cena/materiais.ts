@@ -78,6 +78,7 @@ export function criarMateriais(p: Desenho) {
     inox: M(0xc3c9cc, { metalness: 0.75, roughness: 0.32 }),
     louca: M(0xf4f4f1, { roughness: 0.25, side: THREE.DoubleSide }),
     preto: M(0x0c0d0d),
+    alvenaria: M(0xd9d9d9, { roughness: 1 }),
     vidro: M(0x08090a, { roughness: 0.08 }),
     aro: M(0x74787a, { roughness: 0.5 }),
     // A parede é invisível: só recebe a sombra, e o fundo de estúdio vem do CSS.

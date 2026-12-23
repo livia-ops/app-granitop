@@ -4,12 +4,12 @@ const { chromium } = createRequire('/')('playwright');
 const [pasta, foto] = process.argv.slice(2);
 const s = ['altura'], b = (id, largura, distancia, recortes = []) => ({ tipo: 'bancada', id, largura, profundidade: 60, altura: 2, posicao: { parede: 'fundo', distancia }, recortes, pedra: 0, supostos: s });
 const cozinha = {
-  nome: 'Cozinha', pedras: [{ nome: 'São Gabriel', acabamento: 'polido', supostos: ['acabamento'] }], alturaBancada: 90, supostos: ['alturaBancada'],
+  nome: 'Cozinha', lugar: 'fundo', pedras: [{ nome: 'São Gabriel', acabamento: 'polido', supostos: ['acabamento'] }], alturaBancada: 90, supostos: ['alturaBancada'],
   pecas: [b('p1', 50, 0), b('p2', 92, 50, [{ tipo: 'cooktop', formato: 'retangular', largura: 58, profundidade: 50, posicao: 46, supostos: ['tipo', 'largura', 'profundidade'] }]), b('p3', 128, 142),
     { tipo: 'saia', id: 'p4', altura: 8, lados: ['frente'], pedra: 0, supostos: s }],
 };
 const tanque = {
-  nome: 'Tanque 200 × 60', pedras: [{ nome: 'Preto São Gabriel', acabamento: 'polido', supostos: [] }, { nome: 'Branco Itaúnas', acabamento: 'polido', supostos: [] }], alturaBancada: 90, supostos: [],
+  nome: 'Tanque 200 × 60', lugar: 'esquerda', pedras: [{ nome: 'Preto São Gabriel', acabamento: 'polido', supostos: [] }, { nome: 'Branco Itaúnas', acabamento: 'polido', supostos: [] }], alturaBancada: 90, supostos: [],
   pecas: [b('p1', 200, 0, [50, 150].map(posicao => ({ tipo: 'tanque', formato: 'retangular', largura: 50, profundidade: 40, posicao, supostos: [] }))),
     { tipo: 'fechamento', id: 'p2', bancada: 'p1', sentido: 'lateral', posicao: 0, largura: 60, espessura: 2, pedra: 1, supostos: [] },
     { tipo: 'fechamento', id: 'p3', bancada: 'p1', sentido: 'lateral', posicao: 198, largura: 60, espessura: 2, pedra: 1, supostos: [] }],
@@ -48,6 +48,7 @@ await p.getByText('Bancada 100 × 60').waitFor();
 await p.getByLabel('Largura').nth(1).fill('92'); await p.keyboard.press('Enter');
 await p.getByRole('button', { name: 'Gerar 3D' }).click();
 await p.waitForTimeout(1500); await tirar(3, false);
+await tirar(3, false); await p.getByRole('button', { name: 'Cozinha' }).click(); await p.waitForTimeout(800);
 await p.getByRole('button', { name: 'Sim, alterar' }).click();
 await p.getByLabel('O que precisa mudar?').fill('lavatório oval no trecho de 50');
 await tirar(4, false);
@@ -60,6 +61,7 @@ await p.getByRole('button', { name: 'Gerar 3D' }).click(); await p.waitForTimeou
 await p.reload(); await p.getByText('R$ 1.800,00').waitFor();
 
 // Etapa 3: imagem, link em outro navegador sem senha, lista e apagar
+await p.getByRole('button', { name: 'Tudo junto' }).click(); await p.waitForTimeout(1000);
 await p.getByRole('button', { name: 'Criar imagem' }).click();
 await p.locator('.previa img').waitFor(); await tirar(9, false);
 const baixar = async nome => { const d = p.waitForEvent('download'); await p.getByRole('link', { name: 'Baixar' }).click(); await (await d).saveAs(`${pasta}/${nome}.png`); console.log((await d).suggestedFilename()); };

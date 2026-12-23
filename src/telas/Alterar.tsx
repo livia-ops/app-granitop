@@ -1,18 +1,19 @@
 import { useState } from 'react';
 
-type Props = { nome: string; alterar: (pedido: string) => Promise<string>; desfazer: (() => void) | null; conferir: () => void };
+type Props = { nome: string; geral: boolean; alterar: (pedido: string) => Promise<string>; desfazer: (() => void) | null; conferir: () => void };
 
 /** Pergunta se o projeto precisa de alguma mudança, logo abaixo do 3D. */
-export function Alterar({ nome, alterar, desfazer, conferir }: Props) {
+export function Alterar({ nome, geral, alterar, desfazer, conferir }: Props) {
   const [aberto, setAberto] = useState(false), [texto, setTexto] = useState(''), [indo, setIndo] = useState(false);
   const [resposta, setResposta] = useState(''), [erro, setErro] = useState('');
   return (
     <section className="alterar">
       <h2>Precisa de alguma alteração{nome && ` em ${nome}`}?</h2>
       {resposta && <p role="status">{resposta} {desfazer && <button type="button" className="leve" onClick={() => { desfazer(); setResposta('Alteração desfeita.'); }}>Desfazer</button>}</p>}
+      {geral && <p>Para mudar uma peça, abra o desenho dela nas abas acima.</p>}
       {!aberto ? (
         <div className="acoes">
-          <button type="button" onClick={() => setAberto(true)}>Sim, alterar</button>
+          {!geral && <button type="button" onClick={() => setAberto(true)}>Sim, alterar</button>}
           <button type="button" onClick={conferir}>Corrigir medidas</button>
         </div>
       ) : (

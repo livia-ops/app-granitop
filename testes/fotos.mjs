@@ -9,16 +9,19 @@ for (const [nome, viewport] of [['cel', { width: 390, height: 844 }], ['pc', { w
   p.on('console', m => m.type() === 'error' && console.log('ERRO', m.text()));
   p.on('pageerror', e => console.log('ERRO', e.message));
   await p.goto(pagina);
-  for (let i = 0; i < 3; i++) {
-    await p.locator('nav button').nth(i).click();
+  for (let i = 0; i < 6; i++) {
+    await p.locator('nav[aria-label=Exemplos] button').nth(i).click();
     await p.waitForTimeout(1500);
     await p.screenshot({ path: `${pasta}/${nome}-${i}.png` });
     for (const [lado, dx] of [['esq', 260], ['dir', -340]]) {
-      if (nome === 'cel') continue;
+      if (nome === 'cel' || i < 3) continue;
       await p.mouse.move(500, 450); await p.mouse.down(); await p.mouse.move(500 + dx * (lado === 'dir' ? 1 : 0.5), 470, { steps: 4 }); await p.mouse.up();
       await p.waitForTimeout(800);
       await p.screenshot({ path: `${pasta}/${nome}-${i}-${lado}.png` });
     }
   }
 }
+const p = await b.newPage({ viewport: { width: 1100, height: 760 } });
+await p.goto(pagina); await p.getByRole('button', { name: 'Cozinha toda' }).click(); await p.getByRole('button', { name: 'Lavatório' }).click(); await p.waitForTimeout(1500);
+await p.screenshot({ path: `${pasta}/lavatorio.png` });
 await b.close();

@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Desenho } from '../compartilhado/projeto';
-import { montar } from './montar';
+import { montar, montarTudo } from './montar';
 
 const limitar = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const ALTURA = 20; // da etiqueta, em px na tela
-const FOLGA = { x: 32, y: 20 };
+const FOLGA = { x: 40, y: 22 };
 
 function etiqueta(texto: string) {
   const c = document.createElement('canvas'), g = c.getContext('2d')!, k = 4, fonte = '600 48px Montserrat, sans-serif';
@@ -28,35 +28,37 @@ export type Visor = {
   fechar: () => void;
 };
 
-/** Abre o projeto em 3D dentro de `caixa`. */
-export function abrirVisor(caixa: HTMLElement, desenho: Desenho): Visor {
+/** Abre em 3D, dentro de `caixa`, um desenho ou o ambiente com todos. */
+export function abrirVisor(caixa: HTMLElement, alvo: Desenho | Desenho[]): Visor {
   const R = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   R.setPixelRatio(Math.min(devicePixelRatio, 2));
   R.shadowMap.enabled = true;
   R.shadowMap.type = THREE.PCFShadowMap;
   caixa.prepend(R.domElement);
 
-  const cena = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, 0.1, 60);
+  const cena = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, 0.1, 200);
   const pmrem = new THREE.PMREMGenerator(R), ambiente = pmrem.fromScene(new RoomEnvironment(), 0.04);
   cena.environment = ambiente.texture;
   cena.environmentIntensity = 0.3;
 
-  const { raiz, cotas, pontos, centro } = montar(desenho);
+  const { raiz, cotas, pontos, centro } = Array.isArray(alvo) ? montarTudo(alvo) : montar(alvo);
+  // A luz cobre o projeto inteiro, até em um ambiente grande.
+  const raio = Math.max(3, ...pontos.map(q => q.distanceTo(centro) + 0.3)), k = raio / 3;
   cena.add(raiz, new THREE.HemisphereLight(0xffffff, 0x707070, 1.05));
   const sol = new THREE.DirectionalLight(0xffffff, 1.45);
-  sol.position.copy(centro).add(new THREE.Vector3(1.2, 3, 3));
+  sol.position.copy(centro).add(new THREE.Vector3(1.2, 3, 3).multiplyScalar(k));
   sol.target.position.copy(centro);
   sol.castShadow = true;
   sol.shadow.mapSize.set(2048, 2048);
   sol.shadow.bias = -0.0005; sol.shadow.normalBias = 0.01; sol.shadow.radius = 5;
-  Object.assign(sol.shadow.camera, { left: -3, right: 3, top: 2.5, bottom: -2.5, near: 0.5, far: 9 });
+  Object.assign(sol.shadow.camera, { left: -raio, right: raio, top: raio, bottom: -raio, near: 0.5, far: 9 * k });
   cena.add(sol, sol.target);
 
   const marcas = cotas.map(c => { const e = etiqueta(c.texto); e.s.position.copy(c.meio); cena.add(e.s); return e; });
 
   // Em tela em pé, uma vista mais de cima separa melhor as cotas
   const emPe = caixa.clientHeight > caixa.clientWidth;
-  let az = emPe ? 0.22 : 0.3, el = emPe ? 0.5 : 0.3, zoom = 1, pedido = 0;
+  let az = emPe ? 0.22 : 0.3, el = Array.isArray(alvo) ? 0.62 : emPe ? 0.5 : 0.3, zoom = 1, pedido = 0;
   const v = new THREE.Vector3();
 
   function desenhar() {
@@ -72,18 +74,31 @@ export function abrirVisor(caixa: HTMLElement, desenho: Desenho): Visor {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
 
-    // Menor distância em que tudo cabe na tela, com folga para as etiquetas
+    // Folga nas bordas para as etiquetas
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const tx = tan * camera.aspect * (1 - (2 * FOLGA.x) / w), ty = tan * (1 - (2 * FOLGA.y) / h);
     const olhar = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     const lado = new THREE.Vector3(Math.cos(az), 0, -Math.sin(az)), cima = new THREE.Vector3().crossVectors(olhar, lado);
+    // O alvo da câmera vai para o meio do que aparece, e a distância é a menor em que tudo cabe
+    const mira = centro.clone();
     let dist = 0;
-    for (const q of pontos) {
-      v.copy(q).sub(centro);
-      dist = Math.max(dist, v.dot(olhar) + Math.max(Math.abs(v.dot(lado)) / tx, Math.abs(v.dot(cima)) / ty));
+    for (let volta = 0; volta < 6; volta++) {
+      dist = 0;
+      for (const q of pontos) {
+        v.copy(q).sub(mira);
+        dist = Math.max(dist, v.dot(olhar) + Math.max(Math.abs(v.dot(lado)) / tx, Math.abs(v.dot(cima)) / ty));
+      }
+      if (volta === 5) break;
+      const x = [Infinity, -Infinity], y = [Infinity, -Infinity];
+      for (const q of pontos) {
+        v.copy(q).sub(mira);
+        const longe = dist - v.dot(olhar), a = v.dot(lado) / longe, b = v.dot(cima) / longe;
+        x[0] = Math.min(x[0], a); x[1] = Math.max(x[1], a); y[0] = Math.min(y[0], b); y[1] = Math.max(y[1], b);
+      }
+      mira.addScaledVector(lado, ((x[0] + x[1]) / 2) * dist).addScaledVector(cima, ((y[0] + y[1]) / 2) * dist);
     }
-    camera.position.copy(centro).addScaledVector(olhar, dist / zoom);
-    camera.lookAt(centro);
+    camera.position.copy(mira).addScaledVector(olhar, dist / zoom);
+    camera.lookAt(mira);
 
     // Etiquetas com tamanho fixo na tela
     for (const { s, largura } of marcas) {

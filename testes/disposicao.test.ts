@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bancadas, bordasLivres, conferir, ladosAbertos, larguraFundo } from '../src/compartilhado/disposicao';
-import { diogo, saoGabriel, testeEmL } from '../src/compartilhado/exemplos';
-import { type Churrasqueira, Desenho } from '../src/compartilhado/projeto';
+import { distribuir, planta, bancadas, bordasLivres, conferir, ladosAbertos, larguraFundo } from '../src/compartilhado/disposicao';
+import { diogo, ilha, lavatorio, saoGabriel, soleiras, testeEmL, tumulo } from '../src/compartilhado/exemplos';
+import { type Churrasqueira, Desenho, Projeto } from '../src/compartilhado/projeto';
 
 const copia = (p: Desenho): Desenho => structuredClone(p);
 
 describe('exemplos', () => {
-  it.each([['Diogo', diogo], ['São Gabriel', saoGabriel], ['L', testeEmL]])('%s segue o schema e não tem avisos', (_, p) => {
+  it.each([['Diogo', diogo], ['São Gabriel', saoGabriel], ['L', testeEmL], ['Lavatório', lavatorio], ['Ilha', ilha], ['Túmulo', tumulo], ['Soleiras', soleiras]])('%s segue o schema e não tem avisos', (_, p) => {
     expect(Desenho.parse(p)).toEqual(p);
     expect(conferir(p)).toEqual([]);
   });
@@ -68,5 +68,28 @@ describe('avisos', () => {
     bancadas(p)[1].recortes[0].posicao = 10;
     bancadas(p)[2].posicao.distancia = 100;
     expect(conferir(p)).toHaveLength(2);
+  });
+});
+
+describe('tudo junto', () => {
+  const semLugar = (d: Desenho): Desenho => ({ ...d, lugar: 'fundo', supostos: ['lugar'] });
+  it('distribui só o que ninguém informou, com o maior no fundo', () => {
+    const lugares = (l: Desenho[]) => distribuir(l).map(d => d.lugar);
+    expect(lugares([lavatorio, saoGabriel, ilha].map(semLugar))).toEqual(['direita', 'fundo', 'esquerda']);
+    expect(lugares([semLugar(lavatorio), ilha, { ...saoGabriel, lugar: 'direita' }])).toEqual(['fundo', 'ilha', 'direita']);
+    expect(distribuir([semLugar(lavatorio)])[0].supostos).toEqual([]);
+  });
+  it('nenhum desenho fica em cima do outro', () => {
+    const tamanho = { [saoGabriel.nome]: [270, 60], [lavatorio.nome]: [140, 50], [ilha.nome]: [160, 80] } as Record<string, number[]>;
+    for (const l of [[saoGabriel, lavatorio, ilha], [saoGabriel, { ...lavatorio, lugar: 'direita' as const }, { ...ilha, lugar: 'esquerda' as const }], [{ ...saoGabriel, lugar: 'ilha' as const }, lavatorio], [saoGabriel, { ...lavatorio, lugar: 'fundo' as const }]]) {
+      const { itens, largura } = planta(l);
+      const areas = itens.map(({ desenho, x, z, giro }) => { const [w, d] = tamanho[desenho.nome]; return giro === 0 ? [x, x + w, z, z + d] : giro === 1 ? [x, x + d, z - w, z] : [x - d, x, z, z + w]; });
+      areas.forEach((a, i) => { expect(a[0]).toBeGreaterThanOrEqual(0); expect(a[1]).toBeLessThanOrEqual(largura); areas.slice(i + 1).forEach(b => expect(a[1] <= b[0] || b[1] <= a[0] || a[3] <= b[2] || b[3] <= a[2]).toBe(true)); });
+    }
+  });
+  it('projeto salvo antes de existir o lugar continua abrindo', () => {
+    const antigo = { cliente: 'Ana', valor: 1, desenhos: [saoGabriel, lavatorio].map(({ lugar: _, ...d }) => d) };
+    expect(Projeto.parse(antigo).desenhos.map(d => d.lugar)).toEqual(['fundo', 'esquerda']);
+    expect(Projeto.safeParse({ desenhos: [null] }).success).toBe(false);
   });
 });
