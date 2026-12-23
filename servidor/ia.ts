@@ -1,10 +1,10 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
-import { Alteracao, Leitura } from '../src/compartilhado/leitura';
+import { Alteracao, AlteracaoGeral, type DesenhoLido, Leitura, type Lugares } from '../src/compartilhado/leitura';
 import type { Desenho, Peca } from '../src/compartilhado/projeto';
-import { distribuir, temBancada } from '../src/compartilhado/disposicao';
-import { ALTERAR, LER } from './instrucoes';
+import { distribuir, embolado, fixar, planta, temBancada } from '../src/compartilhado/disposicao';
+import { ALTERAR, ALTERAR_TUDO, LER } from './instrucoes';
 
 /** Erro com mensagem pronta para mostrar a quem usa o app. */
 export class ErroAmigavel extends Error {}
@@ -39,7 +39,7 @@ async function pedir<T extends z.ZodType>(chave: string, schema: T, system: stri
 }
 
 /** Ids previsíveis e referências sempre válidas, para a tela e o 3D nunca apontarem para o que não existe. */
-export function arrumar<T extends Desenho>(d: T): T {
+export function arrumar<T extends DesenhoLido>(d: T): T {
   const novo = new Map<string, string>();
   d.pecas.forEach((q, i) => { if (!novo.has(q.id)) novo.set(q.id, `p${i + 1}`); });
   const pecas = d.pecas.map((q, i): Peca => {
@@ -50,16 +50,37 @@ export function arrumar<T extends Desenho>(d: T): T {
   return { ...d, supostos: temBancada(d) ? d.supostos : d.supostos.filter(s => s !== 'alturaBancada'), pecas: pecas.filter(q => q.tipo !== 'fechamento' || bancadas.has(q.bancada)) };
 }
 
-export async function ler(chave: string, { foto, descricao, cor }: { foto: string | null; descricao: string; cor: string }): Promise<Leitura> {
+export async function ler(chave: string, { foto, descricao, cor }: { foto: string | null; descricao: string; cor: string }): Promise<{ desenhos: Desenho[]; duvidas: string[] }> {
   const content: Conteudo = [];
   if (foto) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: foto } });
   content.push({ type: 'text', text: `<cor_do_granito>${cor.trim() || '(não informada)'}</cor_do_granito>\n<descricao>\n${descricao.trim() || '(sem descrição)'}\n</descricao>` });
   const r = await pedir(chave, Leitura, LER, 'medium', content);
-  return { ...r, desenhos: distribuir(r.desenhos.map(arrumar)) };
+  const desenhos = r.desenhos.map((d): Desenho => ({ ...arrumar(d), ambiente: null })), comLugar = situar(desenhos, r.ambiente);
+  // Só usa a arrumação da IA se ela pôs todos e nada ficou em cima de nada.
+  const boa = desenhos.length > 1 && comLugar.every(d => d.ambiente) && !embolado(planta(comLugar).itens);
+  return { duvidas: r.duvidas, desenhos: boa ? comLugar.map(d => ({ ...d, supostos: d.supostos.filter(s => s !== 'lugar') })) : distribuir(desenhos) };
+}
+
+function situar(desenhos: Desenho[], lugares: Lugares) {
+  return desenhos.map((d, i) => { const l = lugares.find(q => q.desenho === i); return l ? { ...d, ambiente: { x: l.x, z: l.z, frente: l.frente } } : d; });
 }
 
 /** Envia só o desenho aberto: custa menos e não mexe nos outros. */
-export async function alterar(chave: string, desenho: Desenho, pedido: string): Promise<Alteracao> {
+export async function alterar(chave: string, { ambiente, ...desenho }: Desenho, pedido: string): Promise<Desenho & { resposta: string }> {
   const text = `<desenho>\n${JSON.stringify(desenho)}\n</desenho>\n<alteracao>\n${pedido}\n</alteracao>`;
-  return arrumar(await pedir(chave, Alteracao, ALTERAR, 'low', [{ type: 'text', text }]));
+  return { ...arrumar(await pedir(chave, Alteracao, ALTERAR, 'low', [{ type: 'text', text }])), ambiente };
+}
+
+/** Muda o conjunto: onde cada desenho fica, e também as peças, se o pedido falar delas. */
+export async function alterarTudo(chave: string, recebidos: Desenho[], pedido: string): Promise<{ desenhos: Desenho[]; resposta: string }> {
+  const { itens } = planta(recebidos), atuais = fixar(itens);
+  const mapa = itens.map((q, i) => ({ desenho: i, nome: q.desenho.nome, x: Math.round(q.x), z: Math.round(q.z), ocupaEmX: q.w, ocupaEmZ: q.d, frente: q.frente, alturaBancada: q.desenho.alturaBancada }));
+  const text = `<desenhos>\n${JSON.stringify(atuais.map(({ ambiente: _, ...d }, numero) => ({ numero, desenho: d })))}\n</desenhos>\n<ambiente_atual>\n${JSON.stringify(mapa)}\n</ambiente_atual>\n<alteracao>\n${pedido}\n</alteracao>`;
+  const r = await pedir(chave, AlteracaoGeral, ALTERAR_TUDO, 'medium', [{ type: 'text', text }]);
+  const novos = r.mudados.filter(m => m.numero < 0 || m.numero >= atuais.length).map((m): Desenho => ({ ...arrumar(m.desenho), ambiente: null }));
+  const mudados = atuais.map((d, i) => { const m = r.mudados.find(q => q.numero === i); return m ? { ...arrumar(m.desenho), ambiente: d.ambiente } : d; });
+  const desenhos = situar([...mudados, ...novos], r.ambiente).filter((_, i) => !r.removidos.includes(i));
+  if (!desenhos.length) return { desenhos: recebidos, resposta: 'Não dá para tirar todos os desenhos do projeto.' };
+  // Um desenho novo sem lugar aparece ao lado dos outros.
+  return { desenhos: fixar(planta(desenhos).itens), resposta: r.resposta };
 }

@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { PedidoAlteracao, PedidoLeitura } from '../src/compartilhado/leitura';
+import { PedidoAlteracao, PedidoGeral, PedidoLeitura } from '../src/compartilhado/leitura';
 import { Id, Projeto } from '../src/compartilhado/projeto';
 import type { Acervo } from './acervo';
-import { alterar, ErroAmigavel, ler } from './ia';
+import { alterar, alterarTudo, ErroAmigavel, ler } from './ia';
 import { abrirSessao, fecharSessao, senhaCerta, sessaoValida } from './sessao';
 
 export { Acervo } from './acervo';
@@ -48,6 +48,10 @@ async function rotas(req: Request, env: Ambiente): Promise<Response> {
   if (rota === 'POST /api/alterar') {
     const { desenho, pedido } = PedidoAlteracao.parse(await req.json());
     return json(await alterar(env.ANTHROPIC_API_KEY, desenho, pedido));
+  }
+  if (rota === 'POST /api/alterar-tudo') {
+    const { desenhos, pedido } = PedidoGeral.parse(await req.json());
+    return json(await alterarTudo(env.ANTHROPIC_API_KEY, desenhos, pedido));
   }
   if (rota === 'GET /api/projetos') return json(await acervo().listar());
   if (rota === 'POST /api/projetos') {

@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { diogo, ilha, lavatorio, saoGabriel, soleiras, testeEmL, tumulo } from '../compartilhado/exemplos';
+import { balcao, diogo, ilha, lavatorio, saoGabriel, soleiras, testeEmL, tumulo } from '../compartilhado/exemplos';
+import type { Projeto } from '../compartilhado/projeto';
 import { TUDO } from './Abas';
 import { VerProjeto } from './VerProjeto';
 
-const exemplos = [
+const exemplos: { nome: string; projeto: Projeto }[] = [
   { nome: 'Diogo', projeto: { cliente: 'Diogo', valor: 2000, desenhos: [diogo] } },
   { nome: 'São Gabriel', projeto: { cliente: '', valor: null, desenhos: [saoGabriel] } },
   { nome: 'Teste em L', projeto: { cliente: '', valor: null, desenhos: [testeEmL] } },
   { nome: 'Cozinha toda', projeto: { cliente: '', valor: null, desenhos: [saoGabriel, lavatorio, ilha] } },
+  { nome: 'Balcão alto', projeto: { cliente: '', valor: null, desenhos: [balcao, { ...saoGabriel, ambiente: { x: 0, z: 0, frente: 'frente' } }] } },
   { nome: 'Túmulo', projeto: { cliente: '', valor: null, desenhos: [tumulo] } },
   { nome: 'Soleiras', projeto: { cliente: '', valor: null, desenhos: [soleiras] } },
 ];

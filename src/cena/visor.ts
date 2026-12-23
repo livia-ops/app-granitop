@@ -108,7 +108,7 @@ export function abrirVisor(caixa: HTMLElement, alvo: Desenho | Desenho[]): Visor
     R.render(cena, camera);
   }
   const redesenhar = () => { pedido ||= requestAnimationFrame(desenhar); };
-  const girar = (dx: number, dy: number) => { az = limitar(az - dx * 0.008, -1.4, 1.4); el = limitar(el + dy * 0.008, 0, 1.4); redesenhar(); };
+  const girar = (dx: number, dy: number) => { az -= dx * 0.008; if (!Array.isArray(alvo)) az = limitar(az, -1.4, 1.4); el = limitar(el + dy * 0.008, 0, 1.4); redesenhar(); };
   const aproximar = (f: number) => { zoom = limitar(zoom * f, 1, 3); redesenhar(); };
 
   // Um dedo gira, dois dedos aproximam

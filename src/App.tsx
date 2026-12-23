@@ -9,6 +9,7 @@ import { api, SemSessao } from './telas/api';
 import { Conferencia } from './telas/Conferencia';
 import { Entrar } from './telas/Entrar';
 import { Enviar, type Salvo } from './telas/Enviar';
+import { Planta } from './telas/Planta';
 import { Projetos } from './telas/Projetos';
 import { type DadosPedido, Pedido } from './telas/Pedido';
 import { VerProjeto } from './telas/VerProjeto';
@@ -35,6 +36,7 @@ export function App() {
   const [anterior, setAnterior] = useState<Projeto | null>(null);
   const [salvo, setSalvo] = useState<Salvo>('salvando'), [tentativa, setTentativa] = useState(0);
   const fila = useRef<Promise<unknown>>(Promise.resolve()), visor = useRef<Visor | null>(null);
+  const [arrastando, setArrastando] = useState(false);
   const [lendo, setLendo] = useState(false), [erro, setErro] = useState('');
   const mudar = (m: Partial<Rascunho>) => setR(a => ({ ...a, ...m }));
 
@@ -86,14 +88,22 @@ export function App() {
         <button type="button" className="leve" onClick={() => { if (salvo === 'salvo' || confirm('Este projeto ainda não foi salvo. Começar outro mesmo assim?')) limpar(); }}>Novo</button>
       </span>} />
       <Enviar key={`${r.id} ${i}`} projeto={projeto} aberto={i} id={r.id} salvo={salvo} tentarSalvar={() => setTentativa(t => t + 1)} visor={visor} />
-      <Alterar key={i} geral={i === TUDO} nome={total > 1 && i !== TUDO ? projeto.desenhos[i].nome : ''} conferir={() => mudar({ tela: 'conferencia' })}
+      <Alterar key={i} arrastar={i === TUDO ? () => setArrastando(true) : null} nome={total > 1 && i !== TUDO ? projeto.desenhos[i].nome : ''} conferir={() => mudar({ tela: 'conferencia' })}
         desfazer={anterior && (() => { mudar({ projeto: anterior }); setAnterior(null); })}
         alterar={async pedido => {
+          if (i === TUDO) {
+            const { resposta, desenhos } = await comSessao(api.alterarTudo(projeto.desenhos, pedido));
+            setAnterior(projeto);
+            setR(a => ({ ...a, projeto: a.projeto && { ...a.projeto, desenhos } }));
+            return resposta;
+          }
           const { resposta, ...novo } = await comSessao(api.alterar(projeto.desenhos[um], pedido));
           setAnterior(projeto);
           setR(a => ({ ...a, projeto: a.projeto && { ...a.projeto, desenhos: a.projeto.desenhos.map((d, n) => (n === um ? novo : d)) } }));
           return resposta;
         }} />
+      {arrastando && i === TUDO && <Planta desenhos={projeto.desenhos} fechar={() => setArrastando(false)}
+        pronto={desenhos => { setAnterior(projeto); mudar({ projeto: { ...projeto, desenhos } }); }} />}
     </div>
   );
   return (

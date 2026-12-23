@@ -62,6 +62,13 @@ dialog::backdrop{background:#000a}
 .previa{display:grid;margin-bottom:14px;place-items:center;height:min(62vh,640px)}
 .previa img{max-width:100%;max-height:min(62vh,640px);border-radius:12px;border:1px solid var(--linha)}
 
+.planta{display:block;width:100%;aspect-ratio:1;margin-top:12px;border-radius:14px;background:var(--campo);touch-action:none}
+.planta g{cursor:grab;outline:none}
+.planta rect{fill:#8d8d8d;fill-opacity:.55;stroke:var(--mute);stroke-width:1}
+.planta .escolhida rect{fill-opacity:.95;stroke:var(--fg);stroke-width:3}
+.planta line{stroke:var(--fg)}
+.planta text{fill:var(--fg);stroke:var(--campo);paint-order:stroke;font-weight:600;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+
 .salvo{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px}
 .abrir{flex:1;min-width:0;display:grid;gap:2px;padding:10px;border:0;border-radius:14px;background:none;font-weight:400;text-align:left;overflow-wrap:anywhere}
 .abrir span{color:var(--mute);font-size:.875rem}

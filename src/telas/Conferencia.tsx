@@ -8,7 +8,6 @@ import { lerCm, lerReais, reais } from '../compartilhado/valores';
 
 const NOMES = { bancada: 'Bancada', churrasqueira: 'Churrasqueira aérea', saia: 'Borda', rodabanca: 'Rodabanca', soleira: 'Soleira', tumulo: 'Túmulo' } as const;
 const RECORTES = { cuba: 'Cuba', cooktop: 'Cooktop', tanque: 'Tanque', esculpido: 'Lavatório esculpido' } as const;
-const LUGAR = { fundo: 'Parede do fundo', esquerda: 'Parede esquerda', direita: 'Parede direita', ilha: 'No meio (ilha)' } as const;
 const PAREDES = { fundo: 'Fundo', esquerda: 'Lateral esquerda', direita: 'Lateral direita' } as const;
 const PLACAS = { esquerda: 'Ponta esquerda', direita: 'Ponta direita', meio: 'No meio', frente: 'Na frente' } as const;
 const LADOS = { frente: 'Frente', esquerda: 'Ponta esquerda', direita: 'Ponta direita' } as const;
@@ -170,7 +169,7 @@ export function Conferencia({ projeto, aberto, abrir, duvidas, foto, mudar: muda
       {foto && <details><summary>Ver o rascunho</summary><img src={foto} alt="Rascunho enviado" /></details>}
       {duvidas.length > 0 && <section className="aviso"><h2>Dúvidas da leitura</h2><ul>{duvidas.map(d => <li key={d}>{d}</li>)}</ul></section>}
       <Orcamento projeto={projeto} mudar={mudarProjeto} />
-      {varios && <p className="explica">A folha tem {desenhos.length} desenhos. Confira um por um. O lugar no ambiente vale para a imagem com tudo junto.</p>}
+      {varios && <p className="explica">A folha tem {desenhos.length} desenhos. Confira um por um. A posição de cada um no conjunto você muda depois, em "Tudo junto".</p>}
       <Abas projeto={projeto} aberto={aberto} abrir={abrir} />
       <div key={aberto}>
         {ed.temSuposto(p) && <p className="explica"><span className="marca">suposto</span> é medida padrão que ninguém informou. Corrija, ou toque na marca se estiver certa. Medida suposta não aparece como cota no 3D.
@@ -180,7 +179,6 @@ export function Conferencia({ projeto, aberto, abrir, duvidas, foto, mudar: muda
           <div className="medidas">
             <label className="medida">Nome<input value={p.nome} maxLength={40} onChange={e => mudar({ ...p, nome: e.target.value })} /></label>
             {temBancada(p) && <Medida nome="Altura da bancada" valor={p.alturaBancada} suposto={p.supostos.includes('alturaBancada')} mudar={alturaBancada => mudar({ ...p, alturaBancada, supostos: p.supostos.filter(s => s !== 'alturaBancada') })} />}
-            {varios && <Escolha nome="Lugar no ambiente" valor={p.lugar} opcoes={LUGAR} suposto={p.supostos.includes('lugar')} mudar={lugar => mudar({ ...p, lugar, supostos: p.supostos.filter(s => s !== 'lugar') })} />}
           </div>
           {varios && <button type="button" className="leve" onClick={() => {
             if (!confirm(`Tirar "${p.nome}" do projeto?`)) return;

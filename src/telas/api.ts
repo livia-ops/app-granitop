@@ -1,4 +1,4 @@
-import type { Alteracao, Leitura } from '../compartilhado/leitura';
+import type { Alteracao, AlteracaoGeral, Leitura } from '../compartilhado/leitura';
 import type { Desenho, Projeto, ProjetoSalvo } from '../compartilhado/projeto';
 
 export class SemSessao extends Error {}
@@ -20,6 +20,7 @@ export const api = {
   sair: () => chamar('sair', {}),
   ler: (foto: string | null, descricao: string, cor: string) => chamar<Leitura>('ler', { foto, descricao, cor }),
   alterar: (desenho: Desenho, pedido: string) => chamar<Alteracao>('alterar', { desenho, pedido }),
+  alterarTudo: (desenhos: Desenho[], pedido: string) => chamar<AlteracaoGeral>('alterar-tudo', { desenhos, pedido }),
   salvar: (id: string, projeto: Projeto) => chamar('projetos', { id, projeto }),
   listar: () => chamar<ProjetoSalvo[]>('projetos'),
   abrir: (id: string) => chamar<Projeto>(`ver/${encodeURIComponent(id)}`),

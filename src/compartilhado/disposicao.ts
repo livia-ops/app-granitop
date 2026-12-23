@@ -1,4 +1,4 @@
-import type { Bancada, Churrasqueira, Desenho, Fechamento, Peca, Soleira, Tumulo } from './projeto';
+import type { Ambiente, Bancada, Churrasqueira, Desenho, Fechamento, Peca, Soleira, Tumulo } from './projeto';
 
 /** Contas de encaixe entre as peças, em cm e sem Three.js, para poderem ser testadas. */
 
@@ -12,7 +12,7 @@ const FOLGA = 1;
 export const ehVolume = (q: Peca): q is Volume => q.tipo === 'bancada' || q.tipo === 'churrasqueira' || q.tipo === 'soleira' || q.tipo === 'tumulo';
 export const volumes = (p: Desenho) => p.pecas.filter(ehVolume);
 /** Soleira e túmulo não usam a altura da bancada nem a parede de trás. */
-export const temBancada = (p: Desenho) => p.pecas.some(q => q.tipo === 'bancada' || q.tipo === 'churrasqueira');
+export const temBancada = (p: Pick<Desenho, 'pecas'>) => p.pecas.some(q => q.tipo === 'bancada' || q.tipo === 'churrasqueira');
 export const bancadas = (p: Desenho) => p.pecas.filter((q): q is Bancada => q.tipo === 'bancada');
 
 export const fechamentos = (p: Desenho, b: Bancada) => p.pecas.filter((q): q is Fechamento => q.tipo === 'fechamento' && q.bancada === b.id);
@@ -132,22 +132,62 @@ export function distribuir(desenhos: Desenho[]): Desenho[] {
 }
 
 const VAO = 40, CORREDOR = 100;
-export type NaPlanta = { desenho: Desenho; x: number; z: number; giro: -1 | 0 | 1 };
+/** Área de um desenho no ambiente, em cm e já girada. */
+export type NaPlanta = Ambiente & { desenho: Desenho; w: number; d: number };
+type Frente = Ambiente['frente'];
 
-/** Põe todos os desenhos no mesmo ambiente, em cm: a origem de cada um, e para que lado ele gira (em quartos de volta). */
-export function planta(desenhos: Desenho[]) {
+const deLado = (f: Frente) => f === 'direita' || f === 'esquerda';
+function naPlanta(desenho: Desenho, a: Ambiente): NaPlanta {
+  const { w, d } = tamanho(desenho);
+  return { ...a, desenho, w: deLado(a.frente) ? d : w, d: deLado(a.frente) ? w : d };
+}
+
+/** Encosta nas paredes os desenhos que não têm lugar exato. */
+function encostar(desenhos: Desenho[]): NaPlanta[] {
   const de = (l: Desenho['lugar']) => desenhos.filter(d => d.lugar === l).map(desenho => ({ desenho, ...tamanho(desenho) }));
   const [fundo, esquerda, direita, ilha] = [de('fundo'), de('esquerda'), de('direita'), de('ilha')];
   const soma = (f: typeof fundo) => f.reduce((t, q) => t + q.w, 0) + VAO * Math.max(f.length - 1, 0), fim = (f: typeof fundo) => Math.max(0, ...f.map(q => q.d));
   const Pe = fim(esquerda), Pd = fim(direita), meio = Math.max(ilha.length ? soma(ilha) + (Pe && CORREDOR) + (Pd && CORREDOR) : 0, Pe && Pd ? CORREDOR : 0);
-  const largura = Math.max(soma(fundo), Pe + meio + Pd), z0 = fundo.length ? fim(fundo) + VAO : 0;
-  const itens: NaPlanta[] = [];
-  let x = (largura - soma(fundo)) / 2, z = z0, frente = fim(fundo);
-  for (const q of fundo) { itens.push({ desenho: q.desenho, x, z: 0, giro: 0 }); x += q.w + VAO; }
-  for (const q of esquerda) { itens.push({ desenho: q.desenho, x: 0, z: z + q.w, giro: 1 }); z += q.w + VAO; frente = Math.max(frente, z - VAO); }
+  const largura = Math.max(soma(fundo), Pe + meio + Pd), z0 = fundo.length ? fim(fundo) + VAO : 0, itens: NaPlanta[] = [];
+  const por = (desenho: Desenho, x: number, z: number, frente: Frente) => itens.push(naPlanta(desenho, { x, z, frente }));
+  let x = (largura - soma(fundo)) / 2, z = z0;
+  for (const q of fundo) { por(q.desenho, x, 0, 'frente'); x += q.w + VAO; }
+  for (const q of esquerda) { por(q.desenho, 0, z, 'direita'); z += q.w + VAO; }
   z = z0;
-  for (const q of direita) { itens.push({ desenho: q.desenho, x: largura, z, giro: -1 }); z += q.w + VAO; frente = Math.max(frente, z - VAO); }
+  for (const q of direita) { por(q.desenho, largura - q.d, z, 'esquerda'); z += q.w + VAO; }
   x = (Pe + largura - Pd - soma(ilha)) / 2; z = fundo.length ? fim(fundo) + CORREDOR : 0;
-  for (const q of ilha) { itens.push({ desenho: q.desenho, x, z, giro: 0 }); x += q.w + VAO; frente = Math.max(frente, z + q.d); }
-  return { itens, largura, frente, paredes: { fundo: fundo.length > 0, esquerda: Pe > 0, direita: Pd > 0 } };
+  for (const q of ilha) { por(q.desenho, x, z, 'frente'); x += q.w + VAO; }
+  return itens;
+}
+
+/** Todos os desenhos no mesmo ambiente, na ordem recebida e com o canto em zero. */
+export function planta(desenhos: Desenho[]) {
+  const fixos = desenhos.filter(d => d.ambiente).map(d => naPlanta(d, d.ambiente!));
+  const aoLado = fixos.length ? Math.max(...fixos.map(q => q.x + q.w)) + CORREDOR : 0;
+  const todos = [...fixos, ...encostar(desenhos.filter(d => !d.ambiente)).map(q => ({ ...q, x: q.x + aoLado }))];
+  const x0 = Math.min(...todos.map(q => q.x)), z0 = Math.min(...todos.map(q => q.z));
+  const itens = desenhos.map(d => { const q = todos.find(o => o.desenho === d)!; return { ...q, x: q.x - x0, z: q.z - z0 }; });
+  const tem = (l: Desenho['lugar']) => !fixos.length && desenhos.some(d => d.lugar === l);
+  return {
+    itens, largura: Math.max(...itens.map(q => q.x + q.w)), frente: Math.max(...itens.map(q => q.z + q.d)),
+    // Com lugares exatos ninguém sabe onde estão as paredes.
+    paredes: { fundo: tem('fundo'), esquerda: tem('esquerda'), direita: tem('direita') },
+  };
+}
+
+export const fixar = (itens: NaPlanta[]): Desenho[] => itens.map(({ desenho, x, z, frente }) => ({ ...desenho, ambiente: { x, z, frente } }));
+
+/** Gira um quarto de volta sem sair do lugar. */
+export const girarNaPlanta = (q: NaPlanta): NaPlanta => ({
+  ...q, x: q.x + (q.w - q.d) / 2, z: q.z + (q.d - q.w) / 2, w: q.d, d: q.w,
+  frente: ({ frente: 'esquerda', esquerda: 'tras', tras: 'direita', direita: 'frente' } as const)[q.frente],
+});
+
+/** Dois desenhos da mesma altura no mesmo lugar. Um balcão mais alto pode avançar sobre a bancada. */
+export function embolado(itens: NaPlanta[]) {
+  return itens.some((a, i) => itens.slice(i + 1).some(b => {
+    const comum = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.z + a.d, b.z + b.d) - Math.max(a.z, b.z));
+    const limite = Math.abs(a.desenho.alturaBancada - b.desenho.alturaBancada) >= 5 ? 0.6 : 0.1;
+    return comum > limite * Math.min(a.w * a.d, b.w * b.d);
+  }));
 }

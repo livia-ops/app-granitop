@@ -22,5 +22,6 @@ Complementam o `escopo.md`. Onde divergem, vale o que está aqui.
 - **Imagem do status:** uma por desenho, no ângulo que está na tela, sempre sem o preço.
 - **Borda:** é a `saia` no código. O número depois da medida (`200×60 | 10`) é a altura dela.
 - **Indicações na foto:** quem usa escreve na própria imagem o que é cada parte, para não precisar de descrição detalhada. Elas valem mais que o traço e menos que a descrição.
-- **Tudo junto:** com mais de um desenho, uma aba mostra todos no mesmo ambiente, e a imagem e o link do cliente abrem nela. Cada desenho tem um lugar (fundo, esquerda, direita ou ilha), que vem da foto, da descrição ou da conferência. Sem indicação, o app distribui e marca como suposto.
+- **Tudo junto:** com mais de um desenho, uma aba mostra todos no mesmo ambiente, e a imagem e o link do cliente abrem nela. A IA monta o conjunto como está na folha; se não der, o app distribui pelas paredes. Em "Tudo junto" dá para pedir mudança por texto (usa a IA) ou arrastar na vista de cima (sem custo).
 - **Peças novas:** soleira, túmulo (com cabeceira e cruz opcionais) e lavatório esculpido na própria pedra.
+- **Balcão mais alto:** fica atrás da bancada da cuba, voltado para o outro lado, e pode avançar sobre ela. Sem medida, 110 cm.

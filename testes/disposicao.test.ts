@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { distribuir, planta, bancadas, bordasLivres, conferir, ladosAbertos, larguraFundo } from '../src/compartilhado/disposicao';
-import { diogo, ilha, lavatorio, saoGabriel, soleiras, testeEmL, tumulo } from '../src/compartilhado/exemplos';
+import { distribuir, embolado, fixar, girarNaPlanta, planta, bancadas, bordasLivres, conferir, ladosAbertos, larguraFundo } from '../src/compartilhado/disposicao';
+import { balcao, diogo, ilha, lavatorio, saoGabriel, soleiras, testeEmL, tumulo } from '../src/compartilhado/exemplos';
 import { type Churrasqueira, Desenho, Projeto } from '../src/compartilhado/projeto';
 
 const copia = (p: Desenho): Desenho => structuredClone(p);
@@ -80,15 +80,30 @@ describe('tudo junto', () => {
     expect(distribuir([semLugar(lavatorio)])[0].supostos).toEqual([]);
   });
   it('nenhum desenho fica em cima do outro', () => {
-    const tamanho = { [saoGabriel.nome]: [270, 60], [lavatorio.nome]: [140, 50], [ilha.nome]: [160, 80] } as Record<string, number[]>;
     for (const l of [[saoGabriel, lavatorio, ilha], [saoGabriel, { ...lavatorio, lugar: 'direita' as const }, { ...ilha, lugar: 'esquerda' as const }], [{ ...saoGabriel, lugar: 'ilha' as const }, lavatorio], [saoGabriel, { ...lavatorio, lugar: 'fundo' as const }]]) {
-      const { itens, largura } = planta(l);
-      const areas = itens.map(({ desenho, x, z, giro }) => { const [w, d] = tamanho[desenho.nome]; return giro === 0 ? [x, x + w, z, z + d] : giro === 1 ? [x, x + d, z - w, z] : [x - d, x, z, z + w]; });
-      areas.forEach((a, i) => { expect(a[0]).toBeGreaterThanOrEqual(0); expect(a[1]).toBeLessThanOrEqual(largura); areas.slice(i + 1).forEach(b => expect(a[1] <= b[0] || b[1] <= a[0] || a[3] <= b[2] || b[3] <= a[2]).toBe(true)); });
+      const { itens } = planta(l);
+      expect(itens.map(q => q.desenho)).toEqual(l);
+      expect(embolado(itens)).toBe(false);
+      expect(Math.min(...itens.map(q => q.x), ...itens.map(q => q.z))).toBe(0);
+      // Fixar os lugares não muda nada na tela.
+      expect(planta(fixar(itens)).itens.map(({ x, z, w, d }) => [x, z, w, d])).toEqual(itens.map(({ x, z, w, d }) => [x, z, w, d]));
     }
   });
+  it('balcão mais alto pode avançar sobre a bancada, mas não da mesma altura', () => {
+    const cozinha: Desenho = { ...saoGabriel, ambiente: { x: 0, z: 0, frente: 'frente' } };
+    const { itens, paredes } = planta([balcao, cozinha]);
+    expect(itens.map(q => q.z)).toEqual([0, 25]);
+    expect(paredes.fundo).toBe(false);
+    expect(embolado(itens)).toBe(false);
+    expect(embolado(planta([{ ...balcao, alturaBancada: 90 }, cozinha]).itens)).toBe(true);
+  });
+  it('quatro giros voltam ao começo', () => {
+    const [q] = planta([saoGabriel]).itens;
+    expect(girarNaPlanta(q)).toMatchObject({ w: 60, d: 270, frente: 'esquerda' });
+    expect([1, 2, 3, 4].reduce(girarNaPlanta, q)).toEqual(q);
+  });
   it('projeto salvo antes de existir o lugar continua abrindo', () => {
-    const antigo = { cliente: 'Ana', valor: 1, desenhos: [saoGabriel, lavatorio].map(({ lugar: _, ...d }) => d) };
+    const antigo = { cliente: 'Ana', valor: 1, desenhos: [saoGabriel, lavatorio].map(({ lugar: _, ambiente: _a, ...d }) => d) };
     expect(Projeto.parse(antigo).desenhos.map(d => d.lugar)).toEqual(['fundo', 'esquerda']);
     expect(Projeto.safeParse({ desenhos: [null] }).success).toBe(false);
   });

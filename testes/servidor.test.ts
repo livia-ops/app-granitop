@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import servidor, { Acervo, type Ambiente } from '../servidor/index';
 import { arrumar } from '../servidor/ia';
-import { novoId } from '../src/compartilhado/projeto';
-import { diogo, testeEmL } from '../src/compartilhado/exemplos';
+import { type Desenho, novoId } from '../src/compartilhado/projeto';
+import { diogo, testeEmL, tumulo } from '../src/compartilhado/exemplos';
 
 let livre = true;
 const acervo = new Acervo(null, null);
@@ -11,7 +11,7 @@ const pedir = (rota: string, corpo?: unknown, cookie = '') => servidor.fetch(new
   : { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(corpo) }), env);
 const entrar = async () => (await pedir('entrar', { senha: 'pedra-boa' })).headers.get('set-cookie')!.split(';')[0];
 
-const dados = { desenhos: [diogo, testeEmL] };
+const dados = { desenhos: [diogo, testeEmL], ambiente: [] as unknown[] };
 function ia(texto: unknown, stop_reason = 'end_turn') {
   const f = vi.fn(async (_u: unknown, _o?: { body?: string }) => Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'claude-sonnet-5-6', stop_reason, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'text', text: JSON.stringify(texto) }] }));
   vi.stubGlobal('fetch', f);
@@ -70,6 +70,27 @@ describe('leitura', () => {
       expect(r.status).toBe(502);
       expect(((await r.json()) as { erro: string }).erro).toMatch(/Tente/);
     }
+  });
+  it('usa a arrumação da folha e descarta a que embola', async () => {
+    const c = await entrar(), lugar = (desenho: number, x: number) => ({ desenho, x, z: 0, frente: 'frente' });
+    const ler = async () => ((await (await pedir('ler', { foto: null, descricao: 'x' }, c)).json()) as { desenhos: { ambiente: unknown }[] }).desenhos.map(d => d.ambiente);
+    ia({ ...dados, ambiente: [lugar(0, 0), lugar(1, 300)], duvidas: [] });
+    expect(await ler()).toEqual([{ x: 0, z: 0, frente: 'frente' }, { x: 300, z: 0, frente: 'frente' }]);
+    ia({ ...dados, ambiente: [lugar(0, 0), lugar(1, 10)], duvidas: [] });
+    expect(await ler()).toEqual([null, null]);
+  });
+  it('altera o conjunto: move, muda, acrescenta e tira só o que veio', async () => {
+    const c = await entrar(), alterar = async () => (await (await pedir('alterar-tudo', { desenhos: [diogo, testeEmL], pedido: 'x' }, c)).json()) as { desenhos: Desenho[]; resposta: string };
+    ia({ mudados: [{ numero: 0, desenho: { ...diogo, alturaBancada: 110 } }, { numero: -1, desenho: tumulo }], removidos: [], ambiente: [{ desenho: 1, x: 0, z: 400, frente: 'tras' }], resposta: 'Feito.' });
+    const r = await alterar();
+    expect(r.desenhos.map(d => [d.nome, d.alturaBancada])).toEqual([['Churrasqueira', 110], ['Teste em L', 90], ['Túmulo', 90]]);
+    expect(r.desenhos[1].ambiente).toMatchObject({ frente: 'tras' });
+    expect(r.desenhos.every(d => d.ambiente)).toBe(true);
+    ia({ mudados: [], removidos: [0], ambiente: [], resposta: 'Tirei.' });
+    expect((await alterar()).desenhos.map(d => d.nome)).toEqual(['Teste em L']);
+    ia({ mudados: [], removidos: [0, 1], ambiente: [], resposta: 'Tirei.' });
+    expect((await alterar()).desenhos).toHaveLength(2);
+    expect((await pedir('alterar-tudo', { desenhos: [diogo], pedido: 'x' })).status).toBe(401);
   });
   it('acerta referências: fechamento segue a bancada, órfão sai e cor inexistente vira a primeira', () => {
     const d = structuredClone(testeEmL);

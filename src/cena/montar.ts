@@ -320,9 +320,11 @@ export function montar(p: Desenho, { noAmbiente = false }: Opcoes = {}) {
 /** Todos os desenhos no mesmo ambiente. */
 export function montarTudo(desenhos: Desenho[]): ReturnType<typeof montar> {
   const { itens, largura, frente, paredes } = planta(desenhos), raiz = new THREE.Group(), cotas: Cota[] = [], pontos: THREE.Vector3[] = [];
-  for (const { desenho, x, z, giro } of itens) {
+  for (const { desenho, x, z, w, d, frente: lado } of itens) {
     const o = montar(desenho, { noAmbiente: true });
-    o.raiz.position.set(x * M, 0, z * M);
+    // Canto da área ocupada que coincide com a origem do desenho depois de girar
+    const [ox, oz, giro] = { frente: [0, 0, 0], direita: [0, d, 1], tras: [w, d, 2], esquerda: [w, 0, -1] }[lado];
+    o.raiz.position.set((x + ox) * M, 0, (z + oz) * M);
     o.raiz.rotation.y = (giro * Math.PI) / 2;
     o.raiz.updateMatrix();
     for (const c of o.cotas) for (const v of [c.de, c.ate, c.meio]) v.applyMatrix4(o.raiz.matrix);

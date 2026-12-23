@@ -133,11 +133,22 @@ export const Peca = z.discriminatedUnion('tipo', [Bancada, Churrasqueira, Saia, 
 /** Onde o desenho fica quando todos aparecem juntos no mesmo ambiente. */
 export const LUGARES = ['fundo', 'esquerda', 'direita', 'ilha'] as const;
 
+/** Lugar exato no ambiente visto de cima: x cresce para a direita, z cresce para perto de quem olha. */
+export const Ambiente = z.object({
+  /** Canto esquerdo e de trás da área ocupada, já com a peça girada. */
+  x: z.number().min(-5000).max(5000),
+  z: z.number().min(-5000).max(5000),
+  /** Para que lado a frente da peça aponta. "frente" é para quem olha. */
+  frente: z.enum(['frente', 'direita', 'tras', 'esquerda']),
+});
+
 /** Um dos desenhos da folha: um ambiente, com as suas peças. */
 export const Desenho = z.object({
   /** Curto, como "Cozinha" ou "Tanque 200 × 60". */
   nome: z.string(),
   lugar: z.enum(LUGARES),
+  /** Nulo deixa o app escolher, a partir de "lugar". */
+  ambiente: Ambiente.nullable(),
   pedras: z.array(Pedra).min(1),
   /** Do chão até o topo da bancada. */
   alturaBancada: cm,
@@ -145,11 +156,11 @@ export const Desenho = z.object({
   supostos,
 });
 
-/** Projetos salvos antes de existir "lugar" continuam abrindo. */
+/** Projetos salvos antes de existir "lugar" e "ambiente" continuam abrindo. */
 function atualizar(p: unknown) {
   const desenhos = (p as { desenhos?: unknown } | null)?.desenhos;
-  if (!Array.isArray(desenhos) || desenhos.every(d => d?.lugar) || !desenhos.every(d => Array.isArray(d?.pecas) && Array.isArray(d?.supostos))) return p;
-  return { ...(p as object), desenhos: distribuir(desenhos.map(d => (d.lugar ? d : { ...d, lugar: 'fundo', supostos: [...d.supostos, 'lugar'] }))) };
+  if (!Array.isArray(desenhos) || desenhos.every(d => d?.lugar && d.ambiente !== undefined) || !desenhos.every(d => Array.isArray(d?.pecas) && Array.isArray(d?.supostos))) return p;
+  return { ...(p as object), desenhos: distribuir(desenhos.map(d => ({ ambiente: null, ...d, ...(!d.lugar && { lugar: 'fundo', supostos: [...d.supostos, 'lugar'] }) }))) };
 }
 
 /** O pedido de um cliente: um valor só, com um ou mais desenhos. */
@@ -161,6 +172,7 @@ export const Projeto = z.preprocess(atualizar, z.object({
 }));
 
 export type Pedra = z.infer<typeof Pedra>;
+export type Ambiente = z.infer<typeof Ambiente>;
 export type Desenho = z.infer<typeof Desenho>;
 export type Fechamento = z.infer<typeof Fechamento>;
 export type Projeto = z.infer<typeof Projeto>;

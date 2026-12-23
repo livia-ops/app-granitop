@@ -9,7 +9,7 @@ for (const [nome, viewport] of [['cel', { width: 390, height: 844 }], ['pc', { w
   p.on('console', m => m.type() === 'error' && console.log('ERRO', m.text()));
   p.on('pageerror', e => console.log('ERRO', e.message));
   await p.goto(pagina);
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
     await p.locator('nav[aria-label=Exemplos] button').nth(i).click();
     await p.waitForTimeout(1500);
     await p.screenshot({ path: `${pasta}/${nome}-${i}.png` });
