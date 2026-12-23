@@ -1,0 +1,121 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import type { Projeto } from '../compartilhado/projeto';
+import { montar } from './montar';
+
+const limitar = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const ALTURA = 20; // da etiqueta, em px na tela
+const FOLGA = { x: 32, y: 20 };
+
+function etiqueta(texto: string) {
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, k = 4, fonte = '700 52px Archivo, sans-serif';
+  g.font = fonte;
+  const largura = Math.ceil(g.measureText(texto).width / k) + 8;
+  c.width = largura * k; c.height = ALTURA * k;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#14231d'; g.font = fonte; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(texto, c.width / 2, c.height / 2 + 4);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false }));
+  s.renderOrder = 10;
+  return { s, largura };
+}
+
+/** Abre o projeto em 3D dentro de `caixa`. Devolve a função que desmonta tudo. */
+export function abrirVisor(caixa: HTMLElement, projeto: Projeto) {
+  const R = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  R.setPixelRatio(Math.min(devicePixelRatio, 2));
+  R.shadowMap.enabled = true;
+  R.shadowMap.type = THREE.PCFShadowMap;
+  caixa.prepend(R.domElement);
+
+  const cena = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, 0.1, 60);
+  const pmrem = new THREE.PMREMGenerator(R), ambiente = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  cena.environment = ambiente.texture;
+  cena.environmentIntensity = 0.3;
+
+  const { raiz, cotas, pontos, centro } = montar(projeto);
+  cena.add(raiz, new THREE.HemisphereLight(0xffffff, 0x56635c, 1.05));
+  const sol = new THREE.DirectionalLight(0xffffff, 1.45);
+  sol.position.copy(centro).add(new THREE.Vector3(1.2, 3, 3));
+  sol.target.position.copy(centro);
+  sol.castShadow = true;
+  sol.shadow.mapSize.set(2048, 2048);
+  sol.shadow.bias = -0.0005; sol.shadow.normalBias = 0.01; sol.shadow.radius = 5;
+  Object.assign(sol.shadow.camera, { left: -3, right: 3, top: 2.5, bottom: -2.5, near: 0.5, far: 9 });
+  cena.add(sol, sol.target);
+
+  const marcas = cotas.map(c => { const e = etiqueta(c.texto); e.s.position.copy(c.meio); cena.add(e.s); return e; });
+
+  // Em tela em pé, uma vista mais de cima separa melhor as cotas
+  const emPe = caixa.clientHeight > caixa.clientWidth;
+  let az = emPe ? 0.22 : 0.3, el = emPe ? 0.5 : 0.3, zoom = 1, pedido = 0;
+  const v = new THREE.Vector3();
+
+  function desenhar() {
+    pedido = 0;
+    const w = caixa.clientWidth, h = caixa.clientHeight;
+    if (!w || !h) return;
+    R.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+
+    // Menor distância em que tudo cabe na tela, com folga para as etiquetas
+    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const tx = tan * camera.aspect * (1 - (2 * FOLGA.x) / w), ty = tan * (1 - (2 * FOLGA.y) / h);
+    const olhar = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+    const lado = new THREE.Vector3(Math.cos(az), 0, -Math.sin(az)), cima = new THREE.Vector3().crossVectors(olhar, lado);
+    let dist = 0;
+    for (const q of pontos) {
+      v.copy(q).sub(centro);
+      dist = Math.max(dist, v.dot(olhar) + Math.max(Math.abs(v.dot(lado)) / tx, Math.abs(v.dot(cima)) / ty));
+    }
+    camera.position.copy(centro).addScaledVector(olhar, dist / zoom);
+    camera.lookAt(centro);
+
+    // Etiquetas com tamanho fixo na tela
+    for (const { s, largura } of marcas) {
+      const px = (2 * tan * v.copy(camera.position).sub(s.position).dot(olhar)) / h;
+      s.scale.set(largura * px, ALTURA * px, 1);
+    }
+    R.render(cena, camera);
+  }
+  const redesenhar = () => { pedido ||= requestAnimationFrame(desenhar); };
+  const girar = (dx: number, dy: number) => { az = limitar(az - dx * 0.008, -1.4, 1.4); el = limitar(el + dy * 0.008, 0, 1.4); redesenhar(); };
+  const aproximar = (f: number) => { zoom = limitar(zoom * f, 1, 3); redesenhar(); };
+
+  // Um dedo gira, dois dedos aproximam
+  const fim = new AbortController(), ouvir = { signal: fim.signal }, dedos = new Map<number, { x: number; y: number }>();
+  const abertura = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  caixa.addEventListener('pointerdown', e => { caixa.setPointerCapture(e.pointerId); dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); }, ouvir);
+  caixa.addEventListener('pointermove', e => {
+    const antes = dedos.get(e.pointerId);
+    if (!antes) return;
+    const agora = { x: e.clientX, y: e.clientY };
+    if (dedos.size === 1) girar(agora.x - antes.x, agora.y - antes.y);
+    const a = dedos.size === 2 ? abertura() : 0;
+    dedos.set(e.pointerId, agora);
+    if (a) aproximar(abertura() / a);
+  }, ouvir);
+  for (const t of ['pointerup', 'pointercancel'] as const) caixa.addEventListener(t, e => dedos.delete(e.pointerId), ouvir);
+  caixa.addEventListener('wheel', e => { e.preventDefault(); aproximar(Math.exp(-e.deltaY * 0.001)); }, { signal: fim.signal, passive: false });
+  caixa.addEventListener('keydown', e => {
+    const passo = ({ ArrowLeft: [20, 0], ArrowRight: [-20, 0], ArrowUp: [0, 15], ArrowDown: [0, -15] } as Record<string, [number, number]>)[e.key];
+    if (passo) { e.preventDefault(); girar(...passo); }
+  }, ouvir);
+  const tamanho = new ResizeObserver(redesenhar);
+  tamanho.observe(caixa);
+  desenhar();
+
+  return () => {
+    fim.abort(); tamanho.disconnect(); cancelAnimationFrame(pedido);
+    cena.traverse(o => {
+      if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
+      if (o instanceof THREE.Mesh) o.geometry.dispose();
+      const mat = o.material as THREE.MeshStandardMaterial;
+      mat.map?.dispose(); mat.dispose();
+    });
+    sol.dispose(); ambiente.dispose(); pmrem.dispose(); R.dispose(); R.domElement.remove();
+  };
+}
