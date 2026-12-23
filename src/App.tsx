@@ -1,3 +1,4 @@
+import { nomes } from './compartilhado/resumo';
 import { useEffect, useRef, useState } from 'react';
 import type { Leitura } from './compartilhado/leitura';
 import type { Visor } from './cena/visor';
@@ -88,7 +89,7 @@ export function App() {
         <button type="button" className="leve" onClick={() => { if (salvo === 'salvo' || confirm('Este projeto ainda não foi salvo. Começar outro mesmo assim?')) limpar(); }}>Novo</button>
       </span>} />
       <Enviar key={`${r.id} ${i}`} projeto={projeto} aberto={i} id={r.id} salvo={salvo} tentarSalvar={() => setTentativa(t => t + 1)} visor={visor} />
-      <Alterar key={i} arrastar={i === TUDO ? () => setArrastando(true) : null} nome={total > 1 && i !== TUDO ? projeto.desenhos[i].nome : ''} conferir={() => mudar({ tela: 'conferencia' })}
+      <Alterar key={i} arrastar={i === TUDO ? () => setArrastando(true) : null} nome={total > 1 && i !== TUDO ? nomes(projeto.desenhos)[i] : ''} conferir={() => mudar({ tela: 'conferencia' })}
         desfazer={anterior && (() => { mudar({ projeto: anterior }); setAnterior(null); })}
         alterar={async pedido => {
           if (i === TUDO) {

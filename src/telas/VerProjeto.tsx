@@ -14,14 +14,10 @@ export function VerProjeto({ projeto, aberto, abrir, visor, topo }: Props) {
   const [erro, setErro] = useState(false);
 
   useEffect(() => {
-    let v: Visor | undefined, saiu = false;
-    // As cotas são desenhadas como imagem, então a fonte precisa estar pronta antes.
-    document.fonts.load('600 48px Montserrat').catch(() => {}).then(() => {
-      if (saiu || !caixa.current) return;
-      setErro(false);
-      try { v = abrirVisor(caixa.current, alvo); if (visor) visor.current = v; } catch (e) { console.error(e); setErro(true); }
-    });
-    return () => { saiu = true; if (visor) visor.current = null; v?.fechar(); };
+    let v: Visor | undefined;
+    setErro(false);
+    try { v = abrirVisor(caixa.current!, alvo); if (visor) visor.current = v; } catch (e) { console.error(e); setErro(true); }
+    return () => { if (visor) visor.current = null; v?.fechar(); };
   }, [alvo]);
 
   return (

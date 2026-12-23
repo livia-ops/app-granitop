@@ -1,6 +1,6 @@
 import type { Visor } from '../cena/visor';
 import type { Projeto } from '../compartilhado/projeto';
-import { resumo, resumoDeTudo, titulo } from '../compartilhado/resumo';
+import { nomes, resumo, resumoDeTudo, titulo } from '../compartilhado/resumo';
 import { TUDO } from './Abas';
 import { ATRAS, FRENTE, PERNA } from './Logo';
 
@@ -42,7 +42,7 @@ function paragrafo(g: CanvasRenderingContext2D, texto: string, y: number, peso: 
 /** Imagem 1080 × 1920 do desenho aberto, ou de todos juntos, no ângulo que está na tela. Nunca leva o preço. */
 export async function criarImagem(projeto: Projeto, aberto: number, visor: Visor): Promise<File> {
   await Promise.all(['900 60px Montserrat', '600 48px Montserrat', '400 36px Montserrat', '300 60px Antonio'].map(f => document.fonts.load(f)));
-  const c = document.createElement('canvas'), g = c.getContext('2d')!, varios = projeto.desenhos.length > 1, desenho = aberto === TUDO ? null : projeto.desenhos[aberto];
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, varios = projeto.desenhos.length > 1, desenho = aberto === TUDO ? null : projeto.desenhos[aberto], nomeDele = nomes(projeto.desenhos)[aberto];
   c.width = L; c.height = A;
   g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, L, A);
 
@@ -62,7 +62,7 @@ export async function criarImagem(projeto: Projeto, aberto: number, visor: Visor
   // Cliente e pedra
   let y = paragrafo(g, titulo(projeto), TOPO + 290, 600, 54, 2) + 10;
   g.fillStyle = CINZA;
-  y = paragrafo(g, desenho ? `${varios && desenho.nome ? `${desenho.nome}: ` : ''}${resumo(desenho)}` : resumoDeTudo(projeto), y, 400, 34, 3) + 36;
+  y = paragrafo(g, desenho ? `${varios ? `${nomeDele}: ` : ''}${resumo(desenho)}` : resumoDeTudo(projeto), y, 400, 34, 3) + 36;
 
   // 3D
   const fundo = PE - 60, w = L - 2 * MARGEM, h = Math.round(fundo - y);
@@ -79,6 +79,6 @@ export async function criarImagem(projeto: Projeto, aberto: number, visor: Visor
 
   const blob = await new Promise<Blob | null>(ok => c.toBlob(ok, 'image/png'));
   if (!blob) throw new Error('Não foi possível criar a imagem neste aparelho.');
-  const nome = [projeto.cliente, desenho ? varios && desenho.nome : 'completo'].filter(Boolean).join(' ').normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+  const nome = [projeto.cliente, desenho ? varios && nomeDele : 'completo'].filter(Boolean).join(' ').normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
   return new File([blob], `projeto${nome && `-${nome}`}.png`, { type: 'image/png' });
 }

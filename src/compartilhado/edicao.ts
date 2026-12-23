@@ -124,7 +124,7 @@ export const mudarRecorte = (p: Desenho, id: string, i: number, m: Partial<Omit<
   for (const campo of Object.keys(m)) tirarSuposto(r, campo);
 });
 
-/** "Está certo": a medida suposta passa a valer, e a cota aparece no 3D. */
+/** "Está certo": a medida suposta passa a valer. */
 export const confirmarTudo = (p: Desenho) => editar(p, c => {
   c.supostos = [];
   for (const q of c.pedras) q.supostos = [];

@@ -1,9 +1,9 @@
 import { type PointerEvent, useEffect, useRef, useState } from 'react';
 import { fixar, girarNaPlanta, type NaPlanta, planta } from '../compartilhado/disposicao';
+import { nomes } from '../compartilhado/resumo';
 import type { Desenho } from '../compartilhado/projeto';
 
 const IMA = 12; // cm: perto disso, a peça encosta sozinha na vizinha
-const inteiro = (n: number) => String(Math.round(n));
 
 function enquadrar(itens: NaPlanta[]) {
   const x0 = Math.min(...itens.map(q => q.x)) - 80, x1 = Math.max(...itens.map(q => q.x + q.w)) + 80;
@@ -22,7 +22,7 @@ function ima(ini: number, tam: number, outras: [number, number][]) {
 export function Planta({ desenhos, pronto, fechar }: { desenhos: Desenho[]; pronto: (d: Desenho[]) => void; fechar: () => void }) {
   const janela = useRef<HTMLDialogElement>(null), svg = useRef<SVGSVGElement>(null);
   const [itens, setItens] = useState(() => planta(desenhos).itens), [vista, setVista] = useState(() => enquadrar(itens)), [sel, setSel] = useState(0);
-  const pega = useRef<{ i: number; dx: number; dz: number } | null>(null);
+  const rotulos = nomes(desenhos), pega = useRef<{ i: number; dx: number; dz: number } | null>(null);
   useEffect(() => { janela.current?.showModal(); }, []);
 
   const mudar = (i: number, f: (q: NaPlanta, outras: NaPlanta[]) => NaPlanta) => setItens(l => l.map((q, n) => (n === i ? f(q, l.filter(o => o !== q)) : q)));
@@ -43,7 +43,7 @@ export function Planta({ desenhos, pronto, fechar }: { desenhos: Desenho[]; pron
           mudar(g.i, (q, outras) => ({ ...q, x: ima(p.x - g.dx, q.w, outras.map(o => [o.x, o.x + o.w])), z: ima(p.z - g.dz, q.d, outras.map(o => [o.z, o.z + o.d])) }));
         }} onPointerUp={soltar} onPointerCancel={soltar}>
         {ordem.map(i => {
-          const q = itens[i], { x, z, w, d } = q, nome = q.desenho.nome || `Desenho ${i + 1}`;
+          const q = itens[i], { x, z, w, d } = q, nome = rotulos[i];
           const frente = { frente: [x, z + d, x + w, z + d], tras: [x, z, x + w, z], direita: [x + w, z, x + w, z + d], esquerda: [x, z, x, z + d] }[q.frente];
           return (
             <g key={i} role="button" tabIndex={0} aria-pressed={i === sel} aria-label={`${nome}. Use as setas para mover.`} className={i === sel ? 'escolhida' : undefined} onFocus={() => setSel(i)}
@@ -59,7 +59,7 @@ export function Planta({ desenhos, pronto, fechar }: { desenhos: Desenho[]; pron
           );
         })}
       </svg>
-      <p role="status">{itens[sel].desenho.nome}: {inteiro(itens[sel].w)} × {inteiro(itens[sel].d)} cm, a {inteiro(itens[sel].desenho.alturaBancada)} cm do chão</p>
+      <p role="status">Escolhida: {rotulos[sel]}</p>
       <div className="acoes">
         <button type="button" onClick={() => mudar(sel, girarNaPlanta)}>Girar</button>
         <button type="button" className="principal" onClick={() => { pronto(fixar(itens)); janela.current?.close(); }}>Pronto</button>

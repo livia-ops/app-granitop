@@ -5,11 +5,6 @@ import { criarMateriais, type Materiais } from './materiais';
 
 const M = 0.01; // cm para metros
 
-export type Cota = { texto: string; de: THREE.Vector3; ate: THREE.Vector3; meio: THREE.Vector3 };
-
-/** Cota ainda em cm, no sistema da peça. */
-type CotaLocal = { profundidade?: boolean; emPe?: boolean; valor: number; de: [number, number, number]; ate: [number, number, number] };
-
 /** Caixa em cm, posicionada pelo canto esquerdo, de baixo e de trás. */
 function caixa(g: THREE.Object3D, mat: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number) {
   const geo = new THREE.BoxGeometry(w * M, h * M, d * M);
@@ -82,7 +77,7 @@ function cooktop(g: THREE.Object3D, m: Materiais, r: Recorte, topo: number, D: n
   }
 }
 
-function montarBancada(g: THREE.Group, m: Materiais, p: Desenho, b: Bancada): CotaLocal[] {
+function montarBancada(g: THREE.Group, m: Materiais, p: Desenho, b: Bancada) {
   const { largura: L, profundidade: D, altura: E } = b, topo = p.alturaBancada, placas = fechamentos(p, b);
   const ret = <T extends THREE.Path>(s: T, x: number, z: number, w: number, d: number) => {
     s.moveTo(x * M, -z * M); s.lineTo((x + w) * M, -z * M); s.lineTo((x + w) * M, -(z + d) * M); s.lineTo(x * M, -(z + d) * M); s.closePath();
@@ -140,24 +135,9 @@ function montarBancada(g: THREE.Group, m: Materiais, p: Desenho, b: Bancada): Co
     caixa(g, m.emenda, x - 0.15, topo, 0, 0.3, 0.06, D).castShadow = false;
     caixa(g, m.emenda, x - 0.15, topo - queda, D, 0.3, queda, 0.06).castShadow = false;
   }
-
-  const cotas: CotaLocal[] = [], y = topo - queda - 7;
-  const frenteLivre = livres.frente.length === 1 && livres.frente[0][1] - livres.frente[0][0] >= L - 1;
-  if (!b.supostos.includes('largura')) cotas.push(frenteLivre
-    ? { valor: L, de: [0, y, D + 2], ate: [L, y, D + 2] }
-    : { valor: L, de: [0, topo + 24, 2], ate: [L, topo + 24, 2] });
-  if (!b.supostos.includes('profundidade')) {
-    if (livres.direita.length) cotas.push({ profundidade: true, valor: D, de: [L + 7, topo, 0], ate: [L + 7, topo, D] });
-    else if (livres.esquerda.length && !bancadas(p).some(o => o.posicao.parede === b.posicao.parede && bordasLivres(p, o).direita.length)) cotas.push({ profundidade: true, valor: D, de: [-7, topo, 0], ate: [-7, topo, D] });
-  }
-  if (placas.length && !p.supostos.includes('alturaBancada')) {
-    const x = livres.esquerda.length && !livres.direita.length ? -7 : L + 7;
-    cotas.push({ emPe: true, valor: topo, de: [x, 0, D + 2], ate: [x, topo, D + 2] });
-  }
-  return cotas;
 }
 
-function montarChurrasqueira(g: THREE.Group, m: Materiais, p: Desenho, c: Churrasqueira): CotaLocal[] {
+function montarChurrasqueira(g: THREE.Group, m: Materiais, p: Desenho, c: Churrasqueira) {
   const { largura: L, profundidade: D } = c, pedra = m.pedras[c.pedra], boca = p.alturaBancada; // a bancada fica na altura da boca
   const base = 34, soleira = 4, vao = 46, verga = 7, lateral = 8;
   const y0 = boca - soleira - base, topo = y0 + c.altura, yv = boca + vao, coifa = Math.max(topo - yv - verga, 10);
@@ -197,20 +177,16 @@ function montarChurrasqueira(g: THREE.Group, m: Materiais, p: Desenho, c: Churra
     if (i) caixa(g, m.junta, -1.2, y, 0, L + 2.4, 0.4, D + 0.2).castShadow = false;
     caixa(g, m.junta, L * [0.32, 0.72, 0.42, 0.62][i % 4], y, D, 0.4, h, 0.2).castShadow = false;
   }
-  return c.supostos.includes('largura') ? [] : [{ valor: L, de: [0, topo + 7, D], ate: [L, topo + 7, D] }];
 }
 
 /** A soleira aparece no vão, entre dois pedaços de parede cortados. */
-function montarSoleira(g: THREE.Group, m: Materiais, s: Soleira): CotaLocal[] {
-  const { largura: L, profundidade: D, altura: E } = s, cotas: CotaLocal[] = [];
+function montarSoleira(g: THREE.Group, m: Materiais, s: Soleira) {
+  const { largura: L, profundidade: D, altura: E } = s;
   caixa(g, m.pedras[s.pedra], 0, 0, 0, L, E, D);
   for (const x of [-15, L]) caixa(g, m.alvenaria, x, 0, 0.5, 15, 40, Math.max(D - 1, 1));
-  if (!s.supostos.includes('largura')) cotas.push({ valor: L, de: [0, 1, D + 9], ate: [L, 1, D + 9] });
-  if (!s.supostos.includes('profundidade')) cotas.push({ profundidade: true, valor: D, de: [L + 21, 1, 0], ate: [L + 21, 1, D] });
-  return cotas;
 }
 
-function montarTumulo(g: THREE.Group, m: Materiais, t: Tumulo): CotaLocal[] {
+function montarTumulo(g: THREE.Group, m: Materiais, t: Tumulo) {
   const { largura: L, profundidade: D, altura: A, cabeceira: C } = t, pedra = m.pedras[t.pedra], tampo = Math.min(4, A / 3), pe = Math.min(8, A / 4), r = 3;
   caixa(g, pedra, 0, 0, 0, L, pe, D);
   caixa(g, pedra, r, pe, r, L - 2 * r, A - pe - tampo, D - 2 * r);
@@ -225,11 +201,6 @@ function montarTumulo(g: THREE.Group, m: Materiais, t: Tumulo): CotaLocal[] {
     caixa(g, pedra, L / 2 - 2.5, A + C, 8.5, 5, CRUZ, 5);
     caixa(g, pedra, L / 2 - 13, A + C + CRUZ * 0.58, 8.5, 26, 5, 5);
   }
-  const cotas: CotaLocal[] = [], sup = (c: string) => t.supostos.includes(c);
-  if (!sup('largura')) cotas.push({ valor: L, de: [0, 1, D + 9], ate: [L, 1, D + 9] });
-  if (!sup('profundidade')) cotas.push({ profundidade: true, valor: D, de: [L + 10, 1, 0], ate: [L + 10, 1, D] });
-  if (!sup('altura')) cotas.push({ emPe: true, valor: A, de: [-8, 0, D], ate: [-8, A, D] });
-  return cotas;
 }
 const CRUZ = 40;
 
@@ -241,57 +212,36 @@ function posicionar(g: THREE.Group, v: Volume, W: number) {
   g.updateMatrixWorld();
 }
 
-function traco(g: THREE.Object3D, mat: THREE.Material, a: THREE.Vector3, b: THREE.Vector3, esp = 0.006) {
-  const o = new THREE.Mesh(new THREE.BoxGeometry(esp, esp, a.distanceTo(b)), mat);
-  o.position.copy(a).add(b).multiplyScalar(0.5);
-  o.lookAt(b);
-  o.renderOrder = 5;
-  g.add(o);
-}
-
 type Opcoes = {
-  /** No ambiente completo só entram as larguras, e as paredes são uma só para todos. */
+  /** No ambiente completo, as paredes são uma só para todos. */
   noAmbiente?: boolean;
 };
 
 /** Monta um desenho. Devolve também os pontos que precisam caber na tela. */
 export function montar(p: Desenho, { noAmbiente = false }: Opcoes = {}) {
   const raiz = new THREE.Group(), m = criarMateriais(p), W = larguraFundo(p);
-  const cotas: Cota[] = [], pontos: THREE.Vector3[] = [];
-  const jaCotadas = new Set<string>();
+  const pontos: THREE.Vector3[] = [];
   let frente = 0, alto = 0;
 
   for (const v of volumes(p)) {
     const g = new THREE.Group();
     raiz.add(g);
     posicionar(g, v, W);
-    const locais = v.tipo === 'bancada' ? montarBancada(g, m, p, v) : v.tipo === 'churrasqueira' ? montarChurrasqueira(g, m, p, v)
-      : v.tipo === 'soleira' ? montarSoleira(g, m, v) : montarTumulo(g, m, v);
-    for (const c of locais) {
-      if (noAmbiente && (c.profundidade || c.emPe)) continue;
-      // A mesma profundidade não precisa aparecer nas duas pontas da mesma parede.
-      const chave = `${v.posicao.parede} ${c.valor}`;
-      if (c.profundidade && jaCotadas.has(chave)) continue;
-      if (c.profundidade) jaCotadas.add(chave);
-      if (c.emPe && jaCotadas.has(`altura ${c.valor}`)) continue;
-      if (c.emPe) jaCotadas.add(`altura ${c.valor}`);
-      const de = g.localToWorld(new THREE.Vector3(...c.de).multiplyScalar(M)), ate = g.localToWorld(new THREE.Vector3(...c.ate).multiplyScalar(M));
-      cotas.push({ texto: `${c.valor.toLocaleString('pt-BR')} cm`, de, ate, meio: de.clone().add(ate).multiplyScalar(0.5) });
-      traco(raiz, m.linha, de, ate);
-      // Tracinhos nas pontas, sempre para o lado da peça
-      const eixo = c.profundidade || c.emPe ? new THREE.Vector3(0.03, 0, 0).applyQuaternion(g.quaternion) : new THREE.Vector3(0, 0.03, 0);
-      for (const q of [de, ate]) traco(raiz, m.linha, q.clone().sub(eixo), q.clone().add(eixo));
-      pontos.push(de, ate);
-    }
+    if (v.tipo === 'bancada') montarBancada(g, m, p, v);
+    else if (v.tipo === 'churrasqueira') montarChurrasqueira(g, m, p, v);
+    else if (v.tipo === 'soleira') montarSoleira(g, m, v);
+    else montarTumulo(g, m, v);
     const r = area(v, W), t = p.alturaBancada;
     const [y0, y1] = v.tipo === 'bancada' ? [fechamentos(p, v).length ? 0 : t - 18, t + 28] : v.tipo === 'churrasqueira' ? [t - 38, t - 38 + v.altura]
       : v.tipo === 'soleira' ? [0, 40] : [0, v.altura + v.cabeceira + (v.tipo === 'tumulo' && v.cruz ? CRUZ : 0)];
-    for (const x of [r.x0, r.x1]) for (const y of [y0, y1]) for (const z of [r.z0, r.z1 + (v.tipo === 'churrasqueira' ? 16 : 0)]) pontos.push(new THREE.Vector3(x * M, y * M, z * M));
+    // Os pedaços de parede da soleira passam das pontas dela
+    const px = v.tipo === 'soleira' && v.posicao.parede === 'fundo' ? 15 : 0, pz = v.tipo === 'soleira' && !px ? 15 : 0;
+    for (const x of [r.x0 - px, r.x1 + px]) for (const y of [y0, y1]) for (const z of [r.z0 - pz, r.z1 + pz + (v.tipo === 'churrasqueira' ? 16 : 0)]) pontos.push(new THREE.Vector3(x * M, y * M, z * M));
     frente = Math.max(frente, r.z1); alto = Math.max(alto, y1);
   }
 
   const centro = new THREE.Box3().setFromPoints(pontos).getCenter(new THREE.Vector3());
-  if (noAmbiente) return { raiz, cotas, pontos, centro };
+  if (noAmbiente) return { raiz, pontos, centro };
 
   // Paredes vistas só por dentro, para nunca tapar o projeto
   const plano = (w: number, h: number, x: number, y: number, z: number, ry: number) => {
@@ -314,12 +264,12 @@ export function montar(p: Desenho, { noAmbiente = false }: Opcoes = {}) {
     raiz.add(chao);
   }
 
-  return { raiz, cotas, pontos, centro };
+  return { raiz, pontos, centro };
 }
 
 /** Todos os desenhos no mesmo ambiente. */
 export function montarTudo(desenhos: Desenho[]): ReturnType<typeof montar> {
-  const { itens, largura, frente, paredes } = planta(desenhos), raiz = new THREE.Group(), cotas: Cota[] = [], pontos: THREE.Vector3[] = [];
+  const { itens, largura, frente, paredes } = planta(desenhos), raiz = new THREE.Group(), pontos: THREE.Vector3[] = [];
   for (const { desenho, x, z, w, d, frente: lado } of itens) {
     const o = montar(desenho, { noAmbiente: true });
     // Canto da área ocupada que coincide com a origem do desenho depois de girar
@@ -327,11 +277,8 @@ export function montarTudo(desenhos: Desenho[]): ReturnType<typeof montar> {
     o.raiz.position.set((x + ox) * M, 0, (z + oz) * M);
     o.raiz.rotation.y = (giro * Math.PI) / 2;
     o.raiz.updateMatrix();
-    for (const c of o.cotas) for (const v of [c.de, c.ate, c.meio]) v.applyMatrix4(o.raiz.matrix);
-    // As pontas das cotas também estão em "pontos": cada vetor só pode girar uma vez.
-    const jaGirados = new Set(o.cotas.flatMap(c => [c.de, c.ate]));
-    for (const v of o.pontos) if (!jaGirados.has(v)) v.applyMatrix4(o.raiz.matrix);
-    raiz.add(o.raiz); cotas.push(...o.cotas); pontos.push(...o.pontos);
+    for (const v of o.pontos) v.applyMatrix4(o.raiz.matrix);
+    raiz.add(o.raiz); pontos.push(...o.pontos);
   }
   for (const x of [0, largura]) pontos.push(new THREE.Vector3(x * M, 0, 0));
 
@@ -346,5 +293,5 @@ export function montarTudo(desenhos: Desenho[]): ReturnType<typeof montar> {
   if (paredes.fundo) plano(xd - xe, alto, (xe + xd) / 2, alto / 2, -0.002, 0, 0);
   if (paredes.esquerda) plano(zf - zt, alto, -0.002, alto / 2, (zt + zf) / 2, 0, Math.PI / 2);
   if (paredes.direita) plano(zf - zt, alto, W + 0.002, alto / 2, (zt + zf) / 2, 0, -Math.PI / 2);
-  return { raiz, cotas, pontos, centro: new THREE.Box3().setFromPoints(pontos).getCenter(new THREE.Vector3()) };
+  return { raiz, pontos, centro: new THREE.Box3().setFromPoints(pontos).getCenter(new THREE.Vector3()) };
 }

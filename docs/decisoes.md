@@ -6,7 +6,7 @@ Complementam o `escopo.md`. Onde divergem, vale o que está aqui.
 - **Diogo:** a churrasqueira fica ao lado dos 195 cm de bancada (60 + 135), à esquerda.
 - **São Gabriel:** reto, 270 cm. O L era outro desenho, mas a bancada em L continua no escopo.
 - **Pia e cooktop:** a posição costuma vir na descrição, porque o desenho não deixa claro. A descrição prevalece.
-- **Medidas não informadas:** usam `PADRAO`, em `src/compartilhado/projeto.ts`, e entram em `supostos`. Medida suposta não vira cota no 3D.
+- **Medidas não informadas:** usam `PADRAO`, em `src/compartilhado/projeto.ts`, e entram em `supostos`.
 - **Login:** uma pessoa só, com uma senha.
 - **Foto do rascunho:** usada na leitura e descartada, nunca gravada.
 - **Alterações (novo):** depois de gerar o projeto, o app pergunta se precisa de alguma alteração e abre um campo para dizer qual. A IA recebe só o JSON e o texto, sem a foto, para gastar menos. Corrigir medidas direto na conferência não usa a IA.
@@ -20,6 +20,7 @@ Complementam o `escopo.md`. Onde divergem, vale o que está aqui.
 - **Fechamento:** placa que desce do tampo até o chão, na ponta, no meio ou na frente da bancada.
 - **Link do cliente:** `/p/<id>`, com 128 bits sorteados, sem senha, só leitura e fora dos buscadores. Mostra o valor. Apagar o projeto derruba o link.
 - **Imagem do status:** uma por desenho, no ângulo que está na tela, sempre sem o preço.
+- **Medidas:** servem só para montar o 3D. Não aparecem no 3D, no link, na imagem nem nos nomes dos desenhos; ficam na conferência.
 - **Borda:** é a `saia` no código. O número depois da medida (`200×60 | 10`) é a altura dela.
 - **Indicações na foto:** quem usa escreve na própria imagem o que é cada parte, para não precisar de descrição detalhada. Elas valem mais que o traço e menos que a descrição.
 - **Tudo junto:** com mais de um desenho, uma aba mostra todos no mesmo ambiente, e a imagem e o link do cliente abrem nela. A IA monta o conjunto como está na folha; se não der, o app distribui pelas paredes. Em "Tudo junto" dá para pedir mudança por texto (usa a IA) ou arrastar na vista de cima (sem custo).

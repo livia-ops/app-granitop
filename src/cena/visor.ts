@@ -4,26 +4,10 @@ import type { Desenho } from '../compartilhado/projeto';
 import { montar, montarTudo } from './montar';
 
 const limitar = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const ALTURA = 20; // da etiqueta, em px na tela
-const FOLGA = { x: 40, y: 22 };
-
-function etiqueta(texto: string) {
-  const c = document.createElement('canvas'), g = c.getContext('2d')!, k = 4, fonte = '600 48px Montserrat, sans-serif';
-  g.font = fonte;
-  const largura = Math.ceil(g.measureText(texto).width / k) + 12;
-  c.width = largura * k; c.height = ALTURA * k;
-  g.fillStyle = '#fff'; g.beginPath(); g.roundRect(0, 0, c.width, c.height, 6 * k); g.fill();
-  g.fillStyle = '#2b2b2b'; g.font = fonte; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(texto, c.width / 2, c.height / 2 + 4);
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, transparent: true }));
-  s.renderOrder = 10;
-  return { s, largura };
-}
+const FOLGA = 24; // nas bordas, em px na tela
 
 export type Visor = {
-  /** Desenha o ângulo que está na tela, com todas as cotas dentro, em um canvas de fundo transparente. */
+  /** Desenha o ângulo que está na tela, com o projeto inteiro dentro, em um canvas de fundo transparente. */
   fotografar: (largura: number, altura: number) => HTMLCanvasElement;
   fechar: () => void;
 };
@@ -41,7 +25,7 @@ export function abrirVisor(caixa: HTMLElement, alvo: Desenho | Desenho[]): Visor
   cena.environment = ambiente.texture;
   cena.environmentIntensity = 0.3;
 
-  const { raiz, cotas, pontos, centro } = Array.isArray(alvo) ? montarTudo(alvo) : montar(alvo);
+  const { raiz, pontos, centro } = Array.isArray(alvo) ? montarTudo(alvo) : montar(alvo);
   // A luz cobre o projeto inteiro, até em um ambiente grande.
   const raio = Math.max(3, ...pontos.map(q => q.distanceTo(centro) + 0.3)), k = raio / 3;
   cena.add(raiz, new THREE.HemisphereLight(0xffffff, 0x707070, 1.05));
@@ -54,9 +38,6 @@ export function abrirVisor(caixa: HTMLElement, alvo: Desenho | Desenho[]): Visor
   Object.assign(sol.shadow.camera, { left: -raio, right: raio, top: raio, bottom: -raio, near: 0.5, far: 9 * k });
   cena.add(sol, sol.target);
 
-  const marcas = cotas.map(c => { const e = etiqueta(c.texto); e.s.position.copy(c.meio); cena.add(e.s); return e; });
-
-  // Em tela em pé, uma vista mais de cima separa melhor as cotas
   const emPe = caixa.clientHeight > caixa.clientWidth;
   let az = emPe ? 0.22 : 0.3, el = Array.isArray(alvo) ? 0.62 : emPe ? 0.5 : 0.3, zoom = 1, pedido = 0;
   const v = new THREE.Vector3();
@@ -74,9 +55,8 @@ export function abrirVisor(caixa: HTMLElement, alvo: Desenho | Desenho[]): Visor
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
 
-    // Folga nas bordas para as etiquetas
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const tx = tan * camera.aspect * (1 - (2 * FOLGA.x) / w), ty = tan * (1 - (2 * FOLGA.y) / h);
+    const tx = tan * camera.aspect * (1 - (2 * FOLGA) / w), ty = tan * (1 - (2 * FOLGA) / h);
     const olhar = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     const lado = new THREE.Vector3(Math.cos(az), 0, -Math.sin(az)), cima = new THREE.Vector3().crossVectors(olhar, lado);
     // O alvo da câmera vai para o meio do que aparece, e a distância é a menor em que tudo cabe
@@ -99,12 +79,6 @@ export function abrirVisor(caixa: HTMLElement, alvo: Desenho | Desenho[]): Visor
     }
     camera.position.copy(mira).addScaledVector(olhar, dist / zoom);
     camera.lookAt(mira);
-
-    // Etiquetas com tamanho fixo na tela
-    for (const { s, largura } of marcas) {
-      const px = (2 * tan * v.copy(camera.position).sub(s.position).dot(olhar)) / h;
-      s.scale.set(largura * px, ALTURA * px, 1);
-    }
     R.render(cena, camera);
   }
   const redesenhar = () => { pedido ||= requestAnimationFrame(desenhar); };
@@ -135,10 +109,10 @@ export function abrirVisor(caixa: HTMLElement, alvo: Desenho | Desenho[]): Visor
   desenhar();
 
   const fotografar = (largura: number, altura: number) => {
-    const densidade = R.getPixelRatio(), k = 2.6, c = document.createElement('canvas'); // k: etiquetas legíveis na imagem
+    const densidade = R.getPixelRatio(), c = document.createElement('canvas');
     c.width = largura; c.height = altura;
     R.setPixelRatio(1); R.setSize(largura, altura, false);
-    enquadrar(largura / k, altura / k, 1);
+    enquadrar(largura, altura, 1);
     c.getContext('2d')!.drawImage(R.domElement, 0, 0);
     R.setPixelRatio(densidade);
     desenhar();
@@ -148,8 +122,8 @@ export function abrirVisor(caixa: HTMLElement, alvo: Desenho | Desenho[]): Visor
   return { fotografar, fechar: () => {
     fim.abort(); tamanho.disconnect(); cancelAnimationFrame(pedido);
     cena.traverse(o => {
-      if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
-      if (o instanceof THREE.Mesh) o.geometry.dispose();
+      if (!(o instanceof THREE.Mesh)) return;
+      o.geometry.dispose();
       const mat = o.material as THREE.MeshStandardMaterial;
       mat.map?.dispose(); mat.dispose();
     });

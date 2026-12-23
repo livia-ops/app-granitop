@@ -86,7 +86,6 @@ export function criarMateriais(p: Desenho) {
     cabo: M(0x7a4a26),
     junta: M(0x9aa89f, { transparent: true, opacity: 0.55 }),
     emenda: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.55 }),
-    linha: new THREE.MeshBasicMaterial({ color: 0x2b2b2b, depthTest: false, transparent: true }),
     fogo: new THREE.MeshBasicMaterial({ map: fogo() }),
     brasa: new THREE.MeshBasicMaterial({ color: 0xff8a35 }),
     carvao: M(0x2a1710, { emissive: 0x7a2208 }),

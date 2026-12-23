@@ -172,7 +172,7 @@ export function Conferencia({ projeto, aberto, abrir, duvidas, foto, mudar: muda
       {varios && <p className="explica">A folha tem {desenhos.length} desenhos. Confira um por um. A posição de cada um no conjunto você muda depois, em "Tudo junto".</p>}
       <Abas projeto={projeto} aberto={aberto} abrir={abrir} />
       <div key={aberto}>
-        {ed.temSuposto(p) && <p className="explica"><span className="marca">suposto</span> é medida padrão que ninguém informou. Corrija, ou toque na marca se estiver certa. Medida suposta não aparece como cota no 3D.
+        {ed.temSuposto(p) && <p className="explica"><span className="marca">suposto</span> é medida padrão que ninguém informou. Corrija, ou toque na marca se estiver certa. As medidas servem só para montar o 3D e não aparecem para o cliente.
           <button type="button" className="leve" onClick={() => mudar(ed.confirmarTudo(p))}>Está tudo certo</button></p>}
         <section className="cartao">
           <h2>Desenho</h2>

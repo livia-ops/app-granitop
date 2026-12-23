@@ -1,4 +1,5 @@
 import type { Projeto } from '../compartilhado/projeto';
+import { nomes } from '../compartilhado/resumo';
 
 /** Índice da aba que mostra todos os desenhos no mesmo ambiente. */
 export const TUDO = -1;
@@ -9,7 +10,7 @@ export function Abas({ projeto, aberto, abrir, comTudo }: { comTudo?: boolean; p
   return (
     <nav className="abas" aria-label="Desenhos">
       {comTudo && <button type="button" aria-pressed={aberto === TUDO} onClick={() => abrir(TUDO)}>Tudo junto</button>}
-      {projeto.desenhos.map((d, i) => <button type="button" key={i} aria-pressed={i === aberto} onClick={() => abrir(i)}>{d.nome || `Desenho ${i + 1}`}</button>)}
+      {nomes(projeto.desenhos).map((nome, i) => <button type="button" key={i} aria-pressed={i === aberto} onClick={() => abrir(i)}>{nome}</button>)}
     </nav>
   );
 }

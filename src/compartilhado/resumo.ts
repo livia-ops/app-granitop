@@ -17,16 +17,26 @@ const maiuscula = (t: string) => t[0].toUpperCase() + t.slice(1);
 
 export function resumo(p: Desenho) {
   const quantos = (tipo: 'soleira' | 'tumulo', um: string) => { const n = p.pecas.filter(q => q.tipo === tipo).length; return n > 1 ? `${n} ${um}s` : n === 1 && um; };
-  const nomes = [
+  const partes = [
     p.pecas.some(q => q.tipo === 'churrasqueira') && 'churrasqueira aérea',
     temBancada(p) && 'bancada',
     ...(['cuba', 'esculpido', 'cooktop', 'tanque'] as const).map(t => volumes(p).some(v => v.tipo === 'bancada' && v.recortes.some(r => r.tipo === t)) && (t === 'esculpido' ? 'lavatório esculpido' : t)),
     p.pecas.some(q => q.tipo === 'fechamento') && 'fechamento',
     quantos('soleira', 'soleira'), quantos('tumulo', 'túmulo'),
   ].filter(Boolean) as string[];
-  return `${maiuscula(juntar(nomes))} em ${cores([p])}`;
+  return `${maiuscula(juntar(partes))} em ${cores([p])}`;
+}
+
+/** Nomes para mostrar, sem medidas: "Bancada 65 × 45" vira "Bancada", e o segundo igual vira "Bancada 2". */
+export function nomes(desenhos: Desenho[]) {
+  const n = String.raw`\d+(?:[.,]\d+)?\s*(?:cm|m)?`, medida = new RegExp(String.raw`\(?(?:\bde\s+)?(?:${n}(?:\s*[x×X]\s*${n})+|\d+(?:[.,]\d+)?\s*cm)(?![\p{L}\d])\)?`, 'gu'), vistos = new Map<string, number>();
+  return desenhos.map((d, i) => {
+    const nome = d.nome.replace(medida, ' ').replace(/\s+/g, ' ').replace(/^[\s,–-]+|[\s,–-]+$/g, '') || `Desenho ${i + 1}`, vez = (vistos.get(nome) ?? 0) + 1;
+    vistos.set(nome, vez);
+    return vez > 1 ? `${nome} ${vez}` : nome;
+  });
 }
 
 /** Todos os desenhos em uma frase. */
 export const resumoDeTudo = (p: Projeto) =>
-  `${maiuscula(juntar(p.desenhos.map((d, i) => d.nome || `desenho ${i + 1}`)))} em ${cores(p.desenhos)}`;
+  `${maiuscula(juntar(nomes(p.desenhos)))} em ${cores(p.desenhos)}`;

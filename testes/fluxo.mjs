@@ -59,7 +59,7 @@ await p.getByLabel('O que precisa mudar?').fill('lavatório oval no trecho de 50
 await tirar(4, false);
 await p.getByRole('button', { name: 'Alterar', exact: true }).click();
 await p.getByText('Pus um lavatório').waitFor(); await p.waitForTimeout(1200); await tirar(5, false);
-await p.getByRole('button', { name: 'Tanque 200' }).click(); await p.waitForTimeout(1500); await tirar(6, false);
+await p.getByRole('button', { name: 'Tanque', exact: true }).click(); await p.waitForTimeout(1500); await tirar(6, false);
 await p.getByRole('button', { name: 'Corrigir medidas' }).click(); await p.getByText('Ponta direita').first().waitFor({ state: 'attached' }); await tirar(7);
 await p.getByRole('button', { name: '+ Fechamento' }).click(); await p.getByLabel('Fechamento', { exact: false }).last().waitFor();
 await p.getByRole('button', { name: 'Gerar 3D' }).click(); await p.waitForTimeout(1500); await tirar(8, false);
