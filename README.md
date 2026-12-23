@@ -20,3 +20,7 @@ Do rascunho ao projeto 3D da marmoraria. Veja o [escopo](docs/escopo.md) e as [d
 - `src/cena`: montagem do 3D
 - `src/telas`: telas
 - `servidor`: login e chamadas à IA; as instruções da leitura estão em `instrucoes.ts`
+
+## Publicação
+A Cloudflare acompanha a branch `main` deste repositório e publica a cada envio, com `npm run build` e `npx wrangler deploy`.
+`ANTHROPIC_API_KEY` e `SENHA` ficam só lá, em Settings > Variables & Secrets, com o tipo Secret.
