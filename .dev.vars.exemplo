@@ -1,0 +1,3 @@
+# Copie para .dev.vars, que o git ignora. Em produção: npx wrangler secret put NOME
+ANTHROPIC_API_KEY=
+SENHA=

@@ -8,7 +8,9 @@ const id = z.string().min(1);
 const supostos = z.array(z.string());
 
 export const Recorte = z.object({
-  tipo: z.enum(['cuba', 'cooktop']),
+  tipo: z.enum(['cuba', 'cooktop', 'tanque']),
+  /** Cubas de lavatório costumam ser ovais. */
+  formato: z.enum(['retangular', 'oval']),
   largura: cm,
   profundidade: cm,
   /** Do lado esquerdo da peça (para quem olha de frente) até o centro do recorte. */
@@ -73,7 +75,7 @@ export const Projeto = z.object({
   /** Em reais, digitado pela marmoraria. Nulo aparece como "A confirmar". */
   valor: z.number().nonnegative().nullable(),
   pedra: z.string(),
-  acabamento: z.enum(['polido', 'escovado', 'levigado']),
+  acabamento: z.enum(['polido', 'escovado', 'levigado', 'flameado']),
   /** Do chão até o topo da bancada. */
   alturaBancada: cm,
   pecas: z.array(Peca).min(1),
@@ -95,5 +97,6 @@ export const PADRAO = {
   rodabanca: 10,
   cuba: { largura: 46, profundidade: 34 },
   cooktop: { largura: 58, profundidade: 50 },
+  tanque: { largura: 55, profundidade: 45 },
   churrasqueira: { largura: 64, profundidade: 60, altura: 153 },
 } as const;

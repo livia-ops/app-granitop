@@ -55,7 +55,7 @@ describe('avisos', () => {
   it('cuba perto do calor', () => {
     const p = copia(diogo);
     bancadas(p)[1].recortes = [];
-    bancadas(p)[0].recortes = [{ tipo: 'cuba', largura: 46, profundidade: 34, posicao: 30, supostos: [] }];
+    bancadas(p)[0].recortes = [{ tipo: 'cuba', formato: 'retangular', largura: 46, profundidade: 34, posicao: 30, supostos: [] }];
     expect(conferir(p)).toEqual(['A cuba está a menos de 40 cm da churrasqueira.']);
   });
   it('recorte maior que a peça e peças sobrepostas', () => {

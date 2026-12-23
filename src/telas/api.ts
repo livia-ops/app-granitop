@@ -1,0 +1,38 @@
+import type { Alteracao, Leitura } from '../compartilhado/leitura';
+import type { Projeto } from '../compartilhado/projeto';
+
+export class SemSessao extends Error {}
+
+async function chamar<T>(caminho: string, corpo?: unknown): Promise<T> {
+  let r: Response;
+  try {
+    r = await fetch(`/api/${caminho}`, corpo === undefined ? undefined : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
+  } catch { throw new Error('Sem conexão. Confira a internet e tente de novo.'); }
+  const dados = await r.json().catch(() => ({ erro: 'O servidor não respondeu direito. Tente de novo.' })) as T & { erro?: string };
+  if (r.status === 401 && caminho !== 'entrar') throw new SemSessao(dados.erro);
+  if (!r.ok || dados.erro) throw new Error(dados.erro ?? 'Algo deu errado. Tente de novo.');
+  return dados;
+}
+
+export const api = {
+  sessao: () => chamar('sessao'),
+  entrar: (senha: string) => chamar('entrar', { senha }),
+  sair: () => chamar('sair', {}),
+  ler: (foto: string | null, descricao: string) => chamar<Leitura>('ler', { foto, descricao }),
+  alterar: (projeto: Projeto, pedido: string) => chamar<Alteracao>('alterar', { projeto, pedido }),
+};
+
+/** Reduz a foto no aparelho: envia mais rápido e custa menos. Devolve um JPEG em data URL. */
+export async function reduzirFoto(arquivo: File, maior = 1568): Promise<string> {
+  const url = URL.createObjectURL(arquivo);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, maior / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.85);
+  } catch { throw new Error('Não consegui abrir esta foto. Tente outra, em JPG ou PNG.'); } finally { URL.revokeObjectURL(url); }
+}

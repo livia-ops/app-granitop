@@ -33,12 +33,21 @@ function cilindro(g: THREE.Object3D, mat: THREE.Material, x: number, y: number, 
   g.add(o);
 }
 
+/** Cuba ou tanque, com torneira. */
 function cuba(g: THREE.Object3D, m: Materiais, r: Recorte, topo: number, D: number) {
-  const { largura: w, profundidade: d } = r, x = r.posicao - w / 2, z = (D - d) / 2, fundo = 18;
-  caixa(g, m.inox, x, topo - fundo, z, w, 1, d);
-  for (const zz of [z, z + d - 0.6]) caixa(g, m.inox, x, topo - fundo, zz, w, fundo - 0.4, 0.6);
-  for (const xx of [x, x + w - 0.6]) caixa(g, m.inox, xx, topo - fundo, z, 0.6, fundo - 0.4, d);
-  cilindro(g, m.aro, r.posicao, topo - fundo + 1, D / 2, 3.5, 0.3);
+  const { largura: w, profundidade: d } = r, x = r.posicao - w / 2, z = (D - d) / 2, fundo = r.tipo === 'tanque' ? 30 : 18;
+  if (r.formato === 'oval') {
+    const bojo = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), m.louca);
+    bojo.scale.set((w / 2) * M, fundo * M, (d / 2) * M);
+    bojo.position.set(r.posicao * M, (topo - 0.3) * M, (D / 2) * M);
+    bojo.receiveShadow = true;
+    g.add(bojo);
+  } else {
+    caixa(g, m.inox, x, topo - fundo, z, w, 1, d);
+    for (const zz of [z, z + d - 0.6]) caixa(g, m.inox, x, topo - fundo, zz, w, fundo - 0.4, 0.6);
+    for (const xx of [x, x + w - 0.6]) caixa(g, m.inox, xx, topo - fundo, z, 0.6, fundo - 0.4, d);
+  }
+  cilindro(g, m.aro, r.posicao, topo - fundo + 1, D / 2, r.formato === 'oval' ? 2 : 3.5, 0.3);
   const zt = Math.max(z - 5, 3);
   cilindro(g, m.inox, r.posicao, topo, zt, 1.5, 28);
   caixa(g, m.inox, r.posicao - 1.2, topo + 25.5, zt, 2.4, 2.4, 18);
@@ -64,13 +73,18 @@ function montarBancada(g: THREE.Group, m: Materiais, p: Projeto, b: Bancada): Co
     return s;
   };
   const forma = ret(new THREE.Shape(), 0, 0, L, D);
-  for (const r of b.recortes) if (r.tipo === 'cuba') forma.holes.push(ret(new THREE.Path(), r.posicao - r.largura / 2, (D - r.profundidade) / 2, r.largura, r.profundidade));
-  const tampo = new THREE.Mesh(new THREE.ExtrudeGeometry(forma, { depth: E * M, bevelEnabled: false }), m.pedra);
+  for (const r of b.recortes) {
+    if (r.tipo === 'cooktop') continue; // o vidro só apoia sobre a pedra
+    forma.holes.push(r.formato === 'oval'
+      ? new THREE.Path().absellipse(r.posicao * M, (-D / 2) * M, (r.largura / 2) * M, (r.profundidade / 2) * M, 0, Math.PI * 2)
+      : ret(new THREE.Path(), r.posicao - r.largura / 2, (D - r.profundidade) / 2, r.largura, r.profundidade));
+  }
+  const tampo = new THREE.Mesh(new THREE.ExtrudeGeometry(forma, { depth: E * M, bevelEnabled: false, curveSegments: 40 }), m.pedra);
   tampo.rotation.x = -Math.PI / 2;
   tampo.position.y = (topo - E) * M;
   tampo.castShadow = tampo.receiveShadow = true;
   g.add(tampo);
-  for (const r of b.recortes) (r.tipo === 'cuba' ? cuba : cooktop)(g, m, r, topo, D);
+  for (const r of b.recortes) (r.tipo === 'cooktop' ? cooktop : cuba)(g, m, r, topo, D);
 
   const livres = bordasLivres(p, b), pontas = paredesNasPontas(p, b);
   let queda: number = E;

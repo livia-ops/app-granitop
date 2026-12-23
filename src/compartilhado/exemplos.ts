@@ -1,7 +1,7 @@
 import { PADRAO, type Projeto } from './projeto';
 
-const cuba = (posicao: number) => ({ tipo: 'cuba' as const, ...PADRAO.cuba, posicao, supostos: ['largura', 'profundidade', 'posicao'] });
-const cooktop = (posicao: number) => ({ tipo: 'cooktop' as const, ...PADRAO.cooktop, posicao, supostos: ['largura', 'profundidade', 'posicao'] });
+const cuba = (posicao: number) => ({ tipo: 'cuba' as const, formato: 'retangular' as const, ...PADRAO.cuba, posicao, supostos: ['largura', 'profundidade', 'posicao'] });
+const cooktop = (posicao: number) => ({ tipo: 'cooktop' as const, formato: 'retangular' as const, ...PADRAO.cooktop, posicao, supostos: ['largura', 'profundidade', 'posicao'] });
 
 /** "60×60 + 135×60 com churrasqueira aérea, verde escovado, R$ 2.000, Diogo" */
 export const diogo: Projeto = {

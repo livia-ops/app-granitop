@@ -71,10 +71,11 @@ const fogo = () => tela(64, 128, g => {
 
 export function criarMateriais(p: Projeto) {
   const M = (color: number, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
-  const aspereza = { polido: 0.22, escovado: 0.55, levigado: 0.8 }[p.acabamento];
+  const aspereza = { polido: 0.22, escovado: 0.55, levigado: 0.8, flameado: 0.95 }[p.acabamento];
   return {
     pedra: M(0xffffff, { map: texturaPedra(acharPedra(p.pedra), p.acabamento === 'escovado'), roughness: aspereza }),
     inox: M(0xc3c9cc, { metalness: 0.75, roughness: 0.32 }),
+    louca: M(0xf4f4f1, { roughness: 0.25, side: THREE.DoubleSide }),
     preto: M(0x0c0d0d),
     vidro: M(0x08090a, { roughness: 0.08 }),
     aro: M(0x74787a, { roughness: 0.5 }),

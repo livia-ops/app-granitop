@@ -74,7 +74,7 @@ export function ladosAbertos(p: Projeto, c: Churrasqueira) {
   return { esquerda: viz.some(o => perto(o.r.x1, 0)), direita: viz.some(o => perto(o.r.x0, c.largura)) };
 }
 
-const nome = { cuba: 'A cuba', cooktop: 'O cooktop' } as const;
+const nome = { cuba: 'A cuba', cooktop: 'O cooktop', tanque: 'O tanque' } as const;
 const DISTANCIA_DO_CALOR = 40;
 
 /** Problemas de medida que o 3D mostraria errado. */

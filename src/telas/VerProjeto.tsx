@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { abrirVisor } from '../cena/visor';
 import { volumes } from '../compartilhado/disposicao';
 import type { Projeto } from '../compartilhado/projeto';
-
-const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+import { reais } from '../compartilhado/valores';
 
 function resumo(p: Projeto) {
   const nomes = [
     volumes(p).some(v => v.tipo === 'churrasqueira') && 'churrasqueira aérea',
     'bancada',
-    ...['cuba', 'cooktop'].map(t => volumes(p).some(v => v.tipo === 'bancada' && v.recortes.some(r => r.tipo === t)) && (t === 'cuba' ? 'pia' : t)),
+    ...['cuba', 'cooktop', 'tanque'].map(t => volumes(p).some(v => v.tipo === 'bancada' && v.recortes.some(r => r.tipo === t)) && (t === 'cuba' ? 'pia' : t)),
   ].filter(Boolean) as string[];
   const lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0];
   return `${lista[0].toUpperCase()}${lista.slice(1)} em ${p.pedra} ${p.acabamento}`;

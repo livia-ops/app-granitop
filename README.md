@@ -4,15 +4,19 @@ Do rascunho ao projeto 3D da marmoraria. Veja o [escopo](docs/escopo.md) e as [d
 
 ## Etapas
 - [x] 1. Do JSON ao 3D, com os exemplos fixos
-- [ ] 2. Formulário, leitura da foto, conferência e pedido de alteração
+- [ ] 2. Formulário, leitura da foto, conferência e pedido de alteração (falta testar com a API real)
 - [ ] 3. Link compartilhável e PNG
 
 ## Comandos
-- `npm install` e `npm run dev`: abre o app
-- `npm test`: testa o encaixe das peças
+- `npm install`, depois copie `.dev.vars.exemplo` para `.dev.vars` e preencha
+- `npm run build && npm run servidor`: abre o app completo em `localhost:8787`
+- `npm run dev`: telas com recarga automática (deixe o servidor aberto em outro terminal)
+- `npm run publicar`: publica na Cloudflare
+- `npm test`: testa encaixe, conferência e servidor
 - `npm run previa`: gera `dist-previa/index.html`, um arquivo único para mostrar a etapa
 
 ## Onde fica cada coisa
 - `src/compartilhado`: modelo de dados, exemplos e contas de encaixe
 - `src/cena`: montagem do 3D
 - `src/telas`: telas
+- `servidor`: login e chamadas à IA; as instruções da leitura estão em `instrucoes.ts`

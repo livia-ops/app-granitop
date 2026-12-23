@@ -6,9 +6,12 @@
     "test": "vitest run",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "previa": "vite build --mode previa"
+    "previa": "vite build --mode previa",
+    "servidor": "wrangler dev",
+    "publicar": "npm run build && wrangler deploy"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@fontsource/archivo": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -16,6 +19,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
@@ -23,7 +27,8 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vite-plugin-singlefile": "^2.3.4",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   },
   "private": "true",
   "type": "module"
