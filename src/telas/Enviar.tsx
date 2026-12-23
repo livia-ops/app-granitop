@@ -12,26 +12,25 @@ const cancelou = (e: unknown) => e instanceof DOMException && e.name === 'AbortE
 
 function Imagem({ projeto, aberto, visor, fechar }: Pick<Props, 'projeto' | 'aberto' | 'visor'> & { fechar: () => void }) {
   const janela = useRef<HTMLDialogElement>(null);
-  const [comValor, setComValor] = useState(false), [pronta, setPronta] = useState<{ arquivo: File; url: string } | null>(null), [erro, setErro] = useState('');
+  const [pronta, setPronta] = useState<{ arquivo: File; url: string } | null>(null), [erro, setErro] = useState('');
   useEffect(() => { janela.current?.showModal(); }, []);
   useEffect(() => {
     let saiu = false, url = '';
     setPronta(null); setErro('');
     (async () => {
       if (!visor.current) throw new Error('O 3D ainda não abriu. Feche e tente de novo.');
-      const arquivo = await criarImagem(projeto, aberto, visor.current, comValor);
+      const arquivo = await criarImagem(projeto, aberto, visor.current);
       if (saiu) return;
       url = URL.createObjectURL(arquivo);
       setPronta({ arquivo, url });
     })().catch(e => { if (!saiu) setErro((e as Error).message); });
     return () => { saiu = true; if (url) URL.revokeObjectURL(url); };
-  }, [projeto, aberto, visor, comValor]);
+  }, [projeto, aberto, visor]);
   const compartilha = !!pronta && !!navigator.canShare?.({ files: [pronta.arquivo] });
   return (
     <dialog ref={janela} onClose={fechar} aria-label="Imagem para o status">
       <div className="previa">{pronta ? <img src={pronta.url} alt="Imagem do projeto para o status" /> : !erro && <p role="status">Criando a imagem…</p>}</div>
       {erro && <p className="erro" role="alert">{erro}</p>}
-      <label className="opcao"><input type="checkbox" checked={comValor} onChange={e => setComValor(e.target.checked)} />Mostrar o valor</label>
       <div className="acoes">
         {compartilha && <button type="button" className="principal" onClick={async () => {
           try { await navigator.share({ files: [pronta.arquivo] }); } catch (e) { if (!cancelou(e)) setErro('Não deu para enviar. Use o botão Baixar.'); }

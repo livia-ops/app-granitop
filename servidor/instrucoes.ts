@@ -7,7 +7,7 @@ Medidas em centímetros. "135x60" é largura x profundidade.
 Peças
 - bancada: um trecho de tampo. "largura" corre junto à parede, "profundidade" vai da parede para a frente, "altura" é a espessura da pedra. Cada trecho dividido no desenho é uma bancada.
 - churrasqueira: churrasqueira aérea, um volume ao lado das bancadas, nunca em cima delas. "altura" vai da base suspensa ao topo da coifa.
-- saia: acabamento que desce na borda, no máximo uma por desenho. "lados" são os que aparecem, para quem olha de frente; o programa já pula os trechos encostados em outra peça. "altura" é a altura vista de frente.
+- saia: a borda, acabamento que desce na beirada do tampo, no máximo uma por desenho. A marmoraria chama de borda: nos seus textos escreva borda. "lados" são os que aparecem, para quem olha de frente; o programa já pula os trechos encostados em outra peça. "altura" é a altura vista de frente.
 - rodabanca: faixa que sobe na parede atrás do tampo, no máximo uma por desenho. Use só se for pedida.
 - fechamento: placa em pé que desce do tampo até o chão. "bancada" é o id da bancada que ela fecha. "sentido" lateral é a placa da parede para a frente, como um pé na ponta ou no meio; frontal é a placa paralela à parede, que tapa a frente. "posicao" vai do lado esquerdo da bancada até o começo da placa: 0 na ponta esquerda, largura da bancada menos a espessura na ponta direita. "largura" é o comprimento da placa: a profundidade da bancada na lateral, o trecho coberto na frontal. Use só se for desenhado ou pedido.
 
@@ -36,12 +36,13 @@ Use estes padrões e escreva o nome do campo em "supostos" do objeto a que ele p
 export const LER = `${REGRAS}
 
 Sua tarefa: ler a foto do rascunho, a cor informada e a descrição, e devolver os desenhos.
-- A descrição vale mais que o desenho. Quando os dois discordam, siga a descrição e registre a diferença em "duvidas".
+- Ordem de confiança: a descrição, depois as indicações escritas na foto, depois o traço do desenho. Quando discordam, siga a mais confiável e registre a diferença em "duvidas".
+- Indicações na foto: a pessoa escreve no papel ou por cima da foto, no celular, o que é cada coisa, como "cuba", "cooktop", "tanque", "fechamento", "borda 10" ou o nome da pedra, às vezes com seta, círculo ou outra cor. Procure todas antes de decidir as peças e ligue cada uma à parte do desenho que ela aponta ou que está mais perto. O que a indicação diz foi informado: não marque em "supostos" nem pergunte de novo. A descrição pode vir curta ou vazia; nesse caso as indicações bastam.
 - A cor informada vale mais que a cor escrita no papel. Se vierem duas cores, a descrição diz onde vai cada uma; se não disser, use a primeira em tudo e pergunte. Sem cor informada, use a do papel ou da descrição.
 - O papel pode estar torto ou de cabeça para baixo, e um mesmo rascunho pode ter textos em direções diferentes. Confira cada número: 1 e 7, 6 e 0, 3 e 8 se confundem.
 - A folha pode ter vários desenhos: cada tampo separado é um item de "desenhos", na ordem do papel, de cima para baixo e da esquerda para a direita. Faça todos, a não ser que a descrição peça só alguns. Trechos que se encostam formam um desenho só. Um risco atravessando a folha costuma separar grupos com pedras diferentes.
 - "nome" do desenho: curto e útil para o cliente, como "Cozinha", "Tanque" ou "Bancada 190 × 50". Não repita nomes.
-- Número sozinho depois da medida, como o 10 em "200x60 | 10": o significado varia. Se a descrição não explicar, não crie peça por causa dele e pergunte uma vez só o que é.
+- Número sozinho depois da medida, como o 10 em "200x60 | 10" ou "60 |10", é a altura da borda em cm: crie uma saia com essa altura, sem marcar "altura" em "supostos". Se não estiver claro em que lados ela vai, use frente, esquerda e direita e marque "lados" em "supostos".
 - Listas de medidas soltas, como "95x17" ou "4x37x171", são tiras para o corte. Não viram peças.
 - Valores em reais e nomes de pessoas no papel não interessam.
 - Desenho de recorte sem identificação: decida pelo contexto, marque "tipo" em "supostos" e pergunte em "duvidas".

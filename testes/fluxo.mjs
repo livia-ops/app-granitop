@@ -64,7 +64,6 @@ await p.getByRole('button', { name: 'Criar imagem' }).click();
 await p.locator('.previa img').waitFor(); await tirar(9, false);
 const baixar = async nome => { const d = p.waitForEvent('download'); await p.getByRole('link', { name: 'Baixar' }).click(); await (await d).saveAs(`${pasta}/${nome}.png`); console.log((await d).suggestedFilename()); };
 await baixar('status');
-await p.getByLabel('Mostrar o valor').check(); await p.waitForTimeout(1500); await p.locator('.previa img').waitFor(); await baixar('status-valor');
 await p.getByRole('button', { name: 'Fechar' }).click();
 const link = await p.getByRole('link', { name: 'Ver link' }).getAttribute('href');
 const anonimo = await (await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 })).newPage();

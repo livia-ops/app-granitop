@@ -41,9 +41,9 @@ export function Pedido({ dados, mudar, foto, mudarFoto, lendo, erro, enviar, ver
           <small>Se forem duas cores, escreva as duas e diga embaixo onde vai cada uma.</small>
         </label>
         <datalist id="cores">{CORES.map(c => <option key={c} value={c} />)}</datalist>
-        <label>O que está desenhado
+        <label>O que está desenhado{foto && ' (opcional)'}
           <textarea rows={5} maxLength={3000} {...campo('descricao')} placeholder="Bancada reta de 270 x 60, polida. Cooktop no trecho de 92, cuba no de 128 e fechamento até o chão na ponta direita." />
-          <small>Diga o acabamento e onde ficam a cuba, o cooktop e os fechamentos. A folha pode ter vários desenhos: todos entram, a não ser que você peça só alguns.</small>
+          <small>Se já escreveu na foto o que é cada parte (cuba, cooktop, fechamento, borda 10), aqui basta o que faltar. A folha pode ter vários desenhos: todos entram, a não ser que você peça só alguns.</small>
         </label>
         <div className="dupla">
           <label>Cliente<input autoComplete="off" maxLength={80} {...campo('cliente')} /></label>

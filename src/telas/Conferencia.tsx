@@ -6,7 +6,7 @@ import { Abas } from './Abas';
 import { Logo } from './Logo';
 import { lerCm, lerReais, reais } from '../compartilhado/valores';
 
-const NOMES = { bancada: 'Bancada', churrasqueira: 'Churrasqueira aérea', saia: 'Saia', rodabanca: 'Rodabanca' } as const;
+const NOMES = { bancada: 'Bancada', churrasqueira: 'Churrasqueira aérea', saia: 'Borda', rodabanca: 'Rodabanca' } as const;
 const RECORTES = { cuba: 'Cuba', cooktop: 'Cooktop', tanque: 'Tanque' } as const;
 const PAREDES = { fundo: 'Fundo', esquerda: 'Lateral esquerda', direita: 'Lateral direita' } as const;
 const PLACAS = { esquerda: 'Ponta esquerda', direita: 'Ponta direita', meio: 'No meio', frente: 'Na frente' } as const;

@@ -1,7 +1,6 @@
 import type { Visor } from '../cena/visor';
 import type { Projeto } from '../compartilhado/projeto';
-import { nomeDoValor, resumo, titulo } from '../compartilhado/resumo';
-import { reais } from '../compartilhado/valores';
+import { resumo, titulo } from '../compartilhado/resumo';
 import { ATRAS, FRENTE, PERNA } from './Logo';
 
 const L = 1080, A = 1920, MARGEM = 56;
@@ -39,8 +38,8 @@ function paragrafo(g: CanvasRenderingContext2D, texto: string, y: number, peso: 
   return y;
 }
 
-/** Imagem 1080 × 1920 do desenho aberto, no ângulo que está na tela. */
-export async function criarImagem(projeto: Projeto, aberto: number, visor: Visor, comValor: boolean): Promise<File> {
+/** Imagem 1080 × 1920 do desenho aberto, no ângulo que está na tela. Nunca leva o preço. */
+export async function criarImagem(projeto: Projeto, aberto: number, visor: Visor): Promise<File> {
   await Promise.all(['900 60px Montserrat', '600 48px Montserrat', '400 36px Montserrat', '300 60px Antonio'].map(f => document.fonts.load(f)));
   const c = document.createElement('canvas'), g = c.getContext('2d')!, varios = projeto.desenhos.length > 1, desenho = projeto.desenhos[aberto];
   c.width = L; c.height = A;
@@ -65,7 +64,7 @@ export async function criarImagem(projeto: Projeto, aberto: number, visor: Visor
   y = paragrafo(g, `${varios && desenho.nome ? `${desenho.nome}: ` : ''}${resumo(desenho)}`, y, 400, 34, 3) + 36;
 
   // 3D
-  const fundo = PE - (comValor ? 210 : 60), w = L - 2 * MARGEM, h = Math.round(fundo - y);
+  const fundo = PE - 60, w = L - 2 * MARGEM, h = Math.round(fundo - y);
   const luz = g.createRadialGradient(L / 2, y + h * 0.35, 0, L / 2, y + h * 0.35, h * 0.75);
   luz.addColorStop(0, '#fafafa'); luz.addColorStop(1, '#d6d6d6');
   g.save(); g.beginPath(); g.roundRect(MARGEM, y, w, h, 48); g.clip();
@@ -73,13 +72,6 @@ export async function criarImagem(projeto: Projeto, aberto: number, visor: Visor
   g.drawImage(visor.fotografar(w, h), MARGEM, y);
   g.restore();
 
-  if (comValor) {
-    g.fillStyle = GRAFITE; g.beginPath(); g.roundRect(MARGEM, fundo + 24, w, 118, 36); g.fill();
-    g.fillStyle = '#fff'; g.textBaseline = 'middle';
-    g.textAlign = 'left'; g.font = '400 34px Montserrat'; g.fillText(nomeDoValor(projeto), MARGEM + 40, fundo + 85);
-    g.textAlign = 'right'; g.font = '600 54px Montserrat'; g.fillText(projeto.valor === null ? 'A confirmar' : reais(projeto.valor), L - MARGEM - 40, fundo + 85);
-    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  }
   g.fillStyle = CINZA; g.font = '400 25px Montserrat';
   g.fillText('Imagem ilustrativa. A cor e o veio da pedra natural variam.', L / 2, PE);
 

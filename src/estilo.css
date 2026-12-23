@@ -59,7 +59,7 @@ footer p{font-size:.8125rem}
 .quebra{overflow-wrap:anywhere}
 dialog{width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);padding:16px;border:0;border-radius:22px;background:var(--cartao);color:var(--fg)}
 dialog::backdrop{background:#000a}
-.previa{display:grid;place-items:center;height:min(62vh,640px)}
+.previa{display:grid;margin-bottom:14px;place-items:center;height:min(62vh,640px)}
 .previa img{max-width:100%;max-height:min(62vh,640px);border-radius:12px;border:1px solid var(--linha)}
 
 .salvo{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px}

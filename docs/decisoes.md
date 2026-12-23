@@ -19,4 +19,6 @@ Complementam o `escopo.md`. Onde divergem, vale o que está aqui.
 - **Cores:** campo próprio no formulário. Cada desenho pode ter mais de uma cor, e cada peça diz qual usa.
 - **Fechamento:** placa que desce do tampo até o chão, na ponta, no meio ou na frente da bancada.
 - **Link do cliente:** `/p/<id>`, com 128 bits sorteados, sem senha, só leitura e fora dos buscadores. Mostra o valor. Apagar o projeto derruba o link.
-- **Imagem do status:** uma por desenho, no ângulo que está na tela, com o valor desligado por padrão.
+- **Imagem do status:** uma por desenho, no ângulo que está na tela, sempre sem o preço.
+- **Borda:** é a `saia` no código. O número depois da medida (`200×60 | 10`) é a altura dela.
+- **Indicações na foto:** quem usa escreve na própria imagem o que é cada parte, para não precisar de descrição detalhada. Elas valem mais que o traço e menos que a descrição.
