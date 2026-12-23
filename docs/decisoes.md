@@ -2,7 +2,7 @@
 
 Complementam o `escopo.md`. Onde divergem, vale o que está aqui.
 
-- **Custo mínimo.** Só recursos gratuitos da Cloudflare (Workers e D1). O único gasto previsto é a API do Claude.
+- **Custo mínimo.** Só recursos gratuitos da Cloudflare (Workers e Durable Objects com SQLite, que nascem sozinhos na publicação). O único gasto previsto é a API do Claude.
 - **Diogo:** a churrasqueira fica ao lado dos 195 cm de bancada (60 + 135), à esquerda.
 - **São Gabriel:** reto, 270 cm. O L era outro desenho, mas a bancada em L continua no escopo.
 - **Pia e cooktop:** a posição costuma vir na descrição, porque o desenho não deixa claro. A descrição prevalece.
@@ -10,11 +10,13 @@ Complementam o `escopo.md`. Onde divergem, vale o que está aqui.
 - **Login:** uma pessoa só, com uma senha.
 - **Foto do rascunho:** usada na leitura e descartada, nunca gravada.
 - **Alterações (novo):** depois de gerar o projeto, o app pergunta se precisa de alguma alteração e abre um campo para dizer qual. A IA recebe só o JSON e o texto, sem a foto, para gastar menos. Corrigir medidas direto na conferência não usa a IA.
-- **O que as fotos reais mostraram:** entraram tanque, cuba oval e acabamento flameado. Uma folha pode ter vários desenhos: a descrição diz qual fazer, e cada um vira um projeto. Listas de tiras (`95x17`) são corte, não peças.
-- **Projeto ainda não fica salvo no servidor.** Até a Etapa 3, o trabalho em andamento fica só no navegador, sem a foto.
+- **O que as fotos reais mostraram:** entraram tanque, cuba oval e acabamento flameado. Listas de tiras (`95x17`) são corte, não peças.
+- **Projeto salvo:** gerar o 3D já salva, e cada mudança depois disso atualiza o mesmo link. Cada leitura nova ganha um link novo, para nunca trocar o projeto que outro cliente recebeu. Antes de gerar, o trabalho fica só no navegador, sem a foto.
 - **Visual:** grafite, cinzas e branco da logo, no lugar do verde. Âmbar só para medida suposta e dúvidas. A logo em `src/telas/Logo.tsx` foi redesenhada a partir de um print.
 - **Espessura padrão do granito:** 2 cm.
 - **Nome do recorte:** cuba, nunca pia.
 - **Vários desenhos na folha:** todos entram no mesmo projeto, com um valor só e um link só. A alteração vale para o desenho aberto.
 - **Cores:** campo próprio no formulário. Cada desenho pode ter mais de uma cor, e cada peça diz qual usa.
 - **Fechamento:** placa que desce do tampo até o chão, na ponta, no meio ou na frente da bancada.
+- **Link do cliente:** `/p/<id>`, com 128 bits sorteados, sem senha, só leitura e fora dos buscadores. Mostra o valor. Apagar o projeto derruba o link.
+- **Imagem do status:** uma por desenho, no ângulo que está na tela, com o valor desligado por padrão.

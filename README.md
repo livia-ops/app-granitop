@@ -5,7 +5,7 @@ Do rascunho ao projeto 3D da marmoraria. Veja o [escopo](docs/escopo.md) e as [d
 ## Etapas
 - [x] 1. Do JSON ao 3D, com os exemplos fixos
 - [ ] 2. Formulário, leitura da foto, conferência e pedido de alteração (falta testar com a API real)
-- [ ] 3. Link compartilhável e PNG
+- [x] 3. Projetos salvos, link do cliente e imagem para o status
 
 ## Comandos
 - `npm install`, depois copie `.dev.vars.exemplo` para `.dev.vars` e preencha
@@ -19,7 +19,7 @@ Do rascunho ao projeto 3D da marmoraria. Veja o [escopo](docs/escopo.md) e as [d
 - `src/compartilhado`: modelo de dados, exemplos e contas de encaixe
 - `src/cena`: montagem do 3D
 - `src/telas`: telas
-- `servidor`: login e chamadas à IA; as instruções da leitura estão em `instrucoes.ts`
+- `servidor`: login, projetos salvos (`acervo.ts`) e chamadas à IA; as instruções da leitura estão em `instrucoes.ts`
 
 ## Publicação
 A Cloudflare acompanha a branch `main` deste repositório e publica a cada envio com `npx wrangler deploy`, que já gera a build. O comando de build lá fica vazio.

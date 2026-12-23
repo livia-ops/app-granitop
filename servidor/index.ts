@@ -1,9 +1,14 @@
 import { z } from 'zod';
 import { PedidoAlteracao, PedidoLeitura } from '../src/compartilhado/leitura';
+import { Id, Projeto } from '../src/compartilhado/projeto';
+import type { Acervo } from './acervo';
 import { alterar, ErroAmigavel, ler } from './ia';
 import { abrirSessao, fecharSessao, senhaCerta, sessaoValida } from './sessao';
 
+export { Acervo } from './acervo';
+
 export type Ambiente = {
+  ACERVO: { getByName(nome: string): Pick<Acervo, 'salvar' | 'abrir' | 'listar' | 'apagar'> };
   ANTHROPIC_API_KEY: string;
   SENHA: string;
   TENTATIVAS: { limit(o: { key: string }): Promise<{ success: boolean }> };
@@ -14,6 +19,14 @@ const json = (corpo: unknown, status = 200, headers: Record<string, string> = {}
 
 async function rotas(req: Request, env: Ambiente): Promise<Response> {
   const url = new URL(req.url), rota = `${req.method} ${url.pathname}`, seguro = url.protocol === 'https:';
+  const acervo = () => env.ACERVO.getByName('projetos');
+
+  // A única leitura sem senha: quem tem o link vê só aquele projeto.
+  if (rota.startsWith('GET /api/ver/')) {
+    const id = Id.safeParse(url.pathname.slice('/api/ver/'.length)), projeto = id.success && await acervo().abrir(id.data);
+    return projeto ? json(projeto) : json({ erro: 'Este projeto não existe mais. Peça um link novo à marmoraria.' }, 404);
+  }
+
   if (!env.SENHA || !env.ANTHROPIC_API_KEY) throw new ErroAmigavel('Falta configurar a senha ou a chave da API no servidor.');
   // Só aceita JSON: um formulário de outro site não consegue enviar esse tipo.
   if (req.method === 'POST' && !req.headers.get('content-type')?.startsWith('application/json')) return json({ erro: 'Pedido inválido.' }, 415);
@@ -35,6 +48,18 @@ async function rotas(req: Request, env: Ambiente): Promise<Response> {
   if (rota === 'POST /api/alterar') {
     const { desenho, pedido } = PedidoAlteracao.parse(await req.json());
     return json(await alterar(env.ANTHROPIC_API_KEY, desenho, pedido));
+  }
+  if (rota === 'GET /api/projetos') return json(await acervo().listar());
+  if (rota === 'POST /api/projetos') {
+    const texto = await req.text();
+    if (texto.length > 500_000) return json({ erro: 'Projeto grande demais.' }, 413);
+    const { id, projeto } = z.object({ id: Id, projeto: Projeto }).parse(JSON.parse(texto));
+    await acervo().salvar(id, projeto);
+    return json({ ok: true });
+  }
+  if (rota.startsWith('DELETE /api/projetos/')) {
+    await acervo().apagar(Id.parse(url.pathname.slice('/api/projetos/'.length)));
+    return json({ ok: true });
   }
   return json({ erro: 'Não encontrado.' }, 404);
 }

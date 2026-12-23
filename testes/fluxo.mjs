@@ -58,6 +58,27 @@ await p.getByRole('button', { name: 'Corrigir medidas' }).click(); await p.getBy
 await p.getByRole('button', { name: '+ Fechamento' }).click(); await p.getByLabel('Fechamento', { exact: false }).last().waitFor();
 await p.getByRole('button', { name: 'Gerar 3D' }).click(); await p.waitForTimeout(1500); await tirar(8, false);
 await p.reload(); await p.getByText('R$ 1.800,00').waitFor();
-await p.getByRole('button', { name: 'Novo projeto' }).click(); await p.getByRole('heading', { name: 'Novo projeto' }).waitFor();
+
+// Etapa 3: imagem, link em outro navegador sem senha, lista e apagar
+await p.getByRole('button', { name: 'Criar imagem' }).click();
+await p.locator('.previa img').waitFor(); await tirar(9, false);
+const baixar = async nome => { const d = p.waitForEvent('download'); await p.getByRole('link', { name: 'Baixar' }).click(); await (await d).saveAs(`${pasta}/${nome}.png`); console.log((await d).suggestedFilename()); };
+await baixar('status');
+await p.getByLabel('Mostrar o valor').check(); await p.waitForTimeout(1500); await p.locator('.previa img').waitFor(); await baixar('status-valor');
+await p.getByRole('button', { name: 'Fechar' }).click();
+const link = await p.getByRole('link', { name: 'Ver link' }).getAttribute('href');
+const anonimo = await (await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 })).newPage();
+anonimo.on('pageerror', e => console.log('ERRO', e.message));
+const pagina = await anonimo.goto(link); await anonimo.getByText('Projeto de Teste').waitFor(); await anonimo.waitForTimeout(1500);
+console.log('link do cliente, robots:', pagina.headers()['x-robots-tag'], 'botões de edição:', await anonimo.getByRole('button', { name: /alterar|corrigir|enviar|imagem/i }).count());
+await anonimo.screenshot({ path: `${pasta}/cliente.png` });
+await p.getByRole('button', { name: 'Novo' }).click(); await p.getByRole('heading', { name: 'Novo projeto' }).waitFor();
+await p.getByRole('button', { name: 'Projetos' }).click(); await p.locator('.abrir').first().waitFor(); await tirar('L');
+await p.locator('.abrir').first().click(); await p.getByText('R$ 1.800,00').waitFor(); await p.getByRole('link', { name: 'Ver link' }).waitFor();
+if (await p.getByRole('link', { name: 'Ver link' }).getAttribute('href') !== link) throw new Error('o link mudou ao reabrir');
+await p.getByRole('button', { name: 'Corrigir medidas' }).click(); await p.getByLabel('Valor').fill('2.100'); await p.getByRole('button', { name: 'Gerar 3D' }).click();
+await p.getByRole('link', { name: 'Ver link' }).waitFor(); await anonimo.reload(); await anonimo.getByText('R$ 2.100,00').waitFor();
+await p.getByRole('button', { name: 'Projetos' }).click(); await p.getByRole('button', { name: /Apagar/ }).first().click(); await p.waitForTimeout(500);
+await anonimo.reload(); await anonimo.getByText('não existe mais').waitFor();
 console.log('fluxo completo');
 await nav.close();

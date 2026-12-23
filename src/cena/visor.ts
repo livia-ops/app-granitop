@@ -22,8 +22,14 @@ function etiqueta(texto: string) {
   return { s, largura };
 }
 
-/** Abre o projeto em 3D dentro de `caixa`. Devolve a função que desmonta tudo. */
-export function abrirVisor(caixa: HTMLElement, desenho: Desenho) {
+export type Visor = {
+  /** Desenha o ângulo que está na tela, com todas as cotas dentro, em um canvas de fundo transparente. */
+  fotografar: (largura: number, altura: number) => HTMLCanvasElement;
+  fechar: () => void;
+};
+
+/** Abre o projeto em 3D dentro de `caixa`. */
+export function abrirVisor(caixa: HTMLElement, desenho: Desenho): Visor {
   const R = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   R.setPixelRatio(Math.min(devicePixelRatio, 2));
   R.shadowMap.enabled = true;
@@ -58,6 +64,11 @@ export function abrirVisor(caixa: HTMLElement, desenho: Desenho) {
     const w = caixa.clientWidth, h = caixa.clientHeight;
     if (!w || !h) return;
     R.setSize(w, h);
+    enquadrar(w, h, zoom);
+  }
+
+  /** Renderiza em w × h pontos de tela. */
+  function enquadrar(w: number, h: number, zoom: number) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
 
@@ -108,7 +119,18 @@ export function abrirVisor(caixa: HTMLElement, desenho: Desenho) {
   tamanho.observe(caixa);
   desenhar();
 
-  return () => {
+  const fotografar = (largura: number, altura: number) => {
+    const densidade = R.getPixelRatio(), k = 2.6, c = document.createElement('canvas'); // k: etiquetas legíveis na imagem
+    c.width = largura; c.height = altura;
+    R.setPixelRatio(1); R.setSize(largura, altura, false);
+    enquadrar(largura / k, altura / k, 1);
+    c.getContext('2d')!.drawImage(R.domElement, 0, 0);
+    R.setPixelRatio(densidade);
+    desenhar();
+    return c;
+  };
+
+  return { fotografar, fechar: () => {
     fim.abort(); tamanho.disconnect(); cancelAnimationFrame(pedido);
     cena.traverse(o => {
       if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
@@ -117,5 +139,5 @@ export function abrirVisor(caixa: HTMLElement, desenho: Desenho) {
       mat.map?.dispose(); mat.dispose();
     });
     sol.dispose(); ambiente.dispose(); pmrem.dispose(); R.dispose(); R.domElement.remove();
-  };
+  } };
 }

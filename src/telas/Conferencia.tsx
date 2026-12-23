@@ -4,7 +4,7 @@ import * as ed from '../compartilhado/edicao';
 import { ACABAMENTOS, type Bancada, CORES, type Desenho, type Fechamento, type Peca, type Projeto, type Recorte } from '../compartilhado/projeto';
 import { Abas } from './Abas';
 import { Logo } from './Logo';
-import { lerCm } from '../compartilhado/valores';
+import { lerCm, lerReais, reais } from '../compartilhado/valores';
 
 const NOMES = { bancada: 'Bancada', churrasqueira: 'Churrasqueira aérea', saia: 'Saia', rodabanca: 'Rodabanca' } as const;
 const RECORTES = { cuba: 'Cuba', cooktop: 'Cooktop', tanque: 'Tanque' } as const;
@@ -113,6 +113,20 @@ function CartaoPeca({ p, q, mudar }: { p: Desenho; q: Exclude<Peca, Fechamento>;
   );
 }
 
+function Orcamento({ projeto, mudar }: { projeto: Projeto; mudar: (p: Projeto) => void }) {
+  const [texto, setTexto] = useState(() => (projeto.valor === null ? '' : projeto.valor.toLocaleString('pt-BR')));
+  return (
+    <section className="cartao">
+      <h2>Orçamento</h2>
+      <div className="medidas">
+        <label className="medida">Cliente<input autoComplete="off" maxLength={80} value={projeto.cliente} onChange={e => mudar({ ...projeto, cliente: e.target.value })} /></label>
+        <label className="medida">Valor<input inputMode="decimal" autoComplete="off" value={texto} onChange={e => { setTexto(e.target.value); mudar({ ...projeto, valor: lerReais(e.target.value) }); }} />
+          <small>{projeto.valor === null ? 'A confirmar' : reais(projeto.valor)}</small></label>
+      </div>
+    </section>
+  );
+}
+
 function Cores({ p, mudar }: { p: Desenho; mudar: (p: Desenho) => void }) {
   return (
     <section className="cartao">
@@ -152,6 +166,7 @@ export function Conferencia({ projeto, aberto, abrir, duvidas, foto, mudar: muda
       <h1>Confira antes de gerar</h1>
       {foto && <details><summary>Ver o rascunho</summary><img src={foto} alt="Rascunho enviado" /></details>}
       {duvidas.length > 0 && <section className="aviso"><h2>Dúvidas da leitura</h2><ul>{duvidas.map(d => <li key={d}>{d}</li>)}</ul></section>}
+      <Orcamento projeto={projeto} mudar={mudarProjeto} />
       {varios && <p className="explica">A folha tem {desenhos.length} desenhos. Confira um por um:</p>}
       <Abas projeto={projeto} aberto={aberto} abrir={abrir} />
       <div key={aberto}>

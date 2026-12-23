@@ -1,9 +1,9 @@
 import { useState } from 'react';
 
-type Props = { nome: string; alterar: (pedido: string) => Promise<string>; desfazer: (() => void) | null; conferir: () => void; novo: () => void };
+type Props = { nome: string; alterar: (pedido: string) => Promise<string>; desfazer: (() => void) | null; conferir: () => void };
 
 /** Pergunta se o projeto precisa de alguma mudança, logo abaixo do 3D. */
-export function Alterar({ nome, alterar, desfazer, conferir, novo }: Props) {
+export function Alterar({ nome, alterar, desfazer, conferir }: Props) {
   const [aberto, setAberto] = useState(false), [texto, setTexto] = useState(''), [indo, setIndo] = useState(false);
   const [resposta, setResposta] = useState(''), [erro, setErro] = useState('');
   return (
@@ -12,9 +12,8 @@ export function Alterar({ nome, alterar, desfazer, conferir, novo }: Props) {
       {resposta && <p role="status">{resposta} {desfazer && <button type="button" className="leve" onClick={() => { desfazer(); setResposta('Alteração desfeita.'); }}>Desfazer</button>}</p>}
       {!aberto ? (
         <div className="acoes">
-          <button type="button" className="principal" onClick={() => setAberto(true)}>Sim, alterar</button>
+          <button type="button" onClick={() => setAberto(true)}>Sim, alterar</button>
           <button type="button" onClick={conferir}>Corrigir medidas</button>
-          <button type="button" onClick={novo}>Novo projeto</button>
         </div>
       ) : (
         <form onSubmit={async e => {

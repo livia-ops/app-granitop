@@ -6,6 +6,9 @@
   // O próprio wrangler gera a pasta dist, mesmo que o campo de build da Cloudflare esteja vazio.
   "build": { "command": "npm run build" },
   "assets": { "directory": "dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  // Banco dos projetos. A Cloudflare cria sozinha na primeira publicação.
+  "durable_objects": { "bindings": [{ "name": "ACERVO", "class_name": "Acervo" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Acervo"] }],
   // Freia quem tentar adivinhar a senha.
   "ratelimits": [{ "name": "TENTATIVAS", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }],
   "observability": { "enabled": true }

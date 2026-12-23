@@ -1,12 +1,12 @@
 import type { Alteracao, Leitura } from '../compartilhado/leitura';
-import type { Desenho } from '../compartilhado/projeto';
+import type { Desenho, Projeto, ProjetoSalvo } from '../compartilhado/projeto';
 
 export class SemSessao extends Error {}
 
-async function chamar<T>(caminho: string, corpo?: unknown): Promise<T> {
+async function chamar<T>(caminho: string, corpo?: unknown, method = 'POST'): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(`/api/${caminho}`, corpo === undefined ? undefined : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
+    r = await fetch(`/api/${caminho}`, corpo === undefined ? undefined : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
   } catch { throw new Error('Sem conexão. Confira a internet e tente de novo.'); }
   const dados = await r.json().catch(() => ({ erro: 'O servidor não respondeu direito. Tente de novo.' })) as T & { erro?: string };
   if (r.status === 401 && caminho !== 'entrar') throw new SemSessao(dados.erro);
@@ -20,6 +20,10 @@ export const api = {
   sair: () => chamar('sair', {}),
   ler: (foto: string | null, descricao: string, cor: string) => chamar<Leitura>('ler', { foto, descricao, cor }),
   alterar: (desenho: Desenho, pedido: string) => chamar<Alteracao>('alterar', { desenho, pedido }),
+  salvar: (id: string, projeto: Projeto) => chamar('projetos', { id, projeto }),
+  listar: () => chamar<ProjetoSalvo[]>('projetos'),
+  abrir: (id: string) => chamar<Projeto>(`ver/${encodeURIComponent(id)}`),
+  apagar: (id: string) => chamar(`projetos/${id}`, {}, 'DELETE'),
 };
 
 /** Reduz a foto no aparelho: envia mais rápido e custa menos. Devolve um JPEG em data URL. */

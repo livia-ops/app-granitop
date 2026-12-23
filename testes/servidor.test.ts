@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import servidor, { type Ambiente } from '../servidor/index';
+import servidor, { Acervo, type Ambiente } from '../servidor/index';
 import { arrumar } from '../servidor/ia';
+import { novoId } from '../src/compartilhado/projeto';
 import { diogo, testeEmL } from '../src/compartilhado/exemplos';
 
 let livre = true;
-const env: Ambiente = { SENHA: 'pedra-boa', ANTHROPIC_API_KEY: 'chave-secreta', TENTATIVAS: { limit: async () => ({ success: livre }) } };
+const acervo = new Acervo(null, null);
+const env: Ambiente = { ACERVO: { getByName: () => acervo }, SENHA: 'pedra-boa', ANTHROPIC_API_KEY: 'chave-secreta', TENTATIVAS: { limit: async () => ({ success: livre }) } };
 const pedir = (rota: string, corpo?: unknown, cookie = '') => servidor.fetch(new Request(`https://app.test/api/${rota}`, corpo === undefined ? { headers: { cookie } }
   : { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(corpo) }), env);
 const entrar = async () => (await pedir('entrar', { senha: 'pedra-boa' })).headers.get('set-cookie')!.split(';')[0];
@@ -79,5 +81,32 @@ describe('leitura', () => {
   });
   it('pedido vazio nem chega à IA', async () => {
     expect((await pedir('ler', { foto: null, descricao: ' ' }, await entrar())).status).toBe(400);
+  });
+});
+
+describe('projetos salvos', () => {
+  const projeto = { cliente: 'Diogo', valor: 2000, desenhos: [diogo, testeEmL] };
+  const apagar = (id: string, cookie = '') => servidor.fetch(new Request(`https://app.test/api/projetos/${id}`, { method: 'DELETE', headers: { cookie } }), env);
+  it('salva, abre sem senha pelo link, atualiza, lista e apaga', async () => {
+    const c = await entrar(), id = novoId();
+    expect((await pedir('projetos', { id, projeto }, c)).status).toBe(200);
+    expect(await (await pedir(`ver/${id}`)).json()).toEqual(projeto);
+    await pedir('projetos', { id, projeto: { ...projeto, valor: 2500 } }, c);
+    expect(await (await pedir('projetos', undefined, c)).json()).toEqual([{ id, cliente: 'Diogo', valor: 2500, desenhos: ['Churrasqueira', 'Teste em L'], alterado: expect.any(Number) }]);
+    expect((await apagar(id, c)).status).toBe(200);
+    expect((await pedir(`ver/${id}`)).status).toBe(404);
+  });
+  it('sem senha não lista, não salva nem apaga', async () => {
+    const id = novoId();
+    await pedir('projetos', { id, projeto }, await entrar());
+    expect((await pedir('projetos')).status).toBe(401);
+    expect((await pedir('projetos', { id, projeto: { ...projeto, valor: 1 } })).status).toBe(401);
+    expect((await apagar(id)).status).toBe(401);
+    expect(await (await pedir(`ver/${id}`)).json()).toEqual(projeto);
+  });
+  it('recusa link inventado e projeto fora do formato', async () => {
+    for (const id of ['', 'abc', '../sessao', novoId()]) expect((await pedir(`ver/${encodeURIComponent(id)}`)).status).toBe(404);
+    expect((await pedir('projetos', { id: '1', projeto }, await entrar())).status).toBe(400);
+    expect((await pedir('projetos', { id: novoId(), projeto: { cliente: 'x' } }, await entrar())).status).toBe(400);
   });
 });

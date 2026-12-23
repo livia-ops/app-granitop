@@ -142,3 +142,10 @@ export const PADRAO = {
 
 /** Sugestões do campo "Cor do granito". Qualquer outro nome também é aceito. */
 export const CORES = ['Preto São Gabriel', 'Preto Absoluto', 'Verde Ubatuba', 'Branco Itaúnas', 'Branco Siena', 'Branco Dallas', 'Cinza Andorinha', 'Cinza Corumbá', 'Amarelo Ornamental', 'Café Imperial', 'Marrom Tabaco', 'Vermelho Brasília'];
+
+/** Identifica o projeto salvo e faz parte do link do cliente: 128 bits sorteados, impossível de adivinhar. */
+export const Id = z.string().regex(/^[0-9a-f]{32}$/);
+export const novoId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+/** Uma linha da lista de projetos salvos. */
+export type ProjetoSalvo = { id: string; cliente: string; valor: number | null; desenhos: string[]; alterado: number };

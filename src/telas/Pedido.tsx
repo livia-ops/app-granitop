@@ -9,16 +9,16 @@ export type DadosPedido = { cliente: string; valor: string; cor: string; descric
 type Props = {
   dados: DadosPedido; mudar: (d: DadosPedido) => void;
   foto: string | null; mudarFoto: (f: string | null) => void;
-  lendo: boolean; erro: string; enviar: () => void;
+  lendo: boolean; erro: string; enviar: () => void; verSalvos: () => void; sair: () => void;
 };
 
-export function Pedido({ dados, mudar, foto, mudarFoto, lendo, erro, enviar }: Props) {
+export function Pedido({ dados, mudar, foto, mudarFoto, lendo, erro, enviar, verSalvos, sair }: Props) {
   const [erroFoto, setErroFoto] = useState('');
   const campo = (k: keyof DadosPedido) => ({ value: dados[k], onChange: (e: { target: { value: string } }) => mudar({ ...dados, [k]: e.target.value }) });
   const valor = lerReais(dados.valor);
   return (
     <main className="folha">
-      <Logo />
+      <div className="topo"><Logo /><span><button type="button" className="leve" disabled={lendo} onClick={verSalvos}>Projetos</button> <button type="button" className="leve" disabled={lendo} onClick={sair}>Sair</button></span></div>
       <h1>Novo projeto</h1>
       <form onSubmit={e => { e.preventDefault(); enviar(); }}>
         <div className="foto">
