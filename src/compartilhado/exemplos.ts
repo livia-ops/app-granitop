@@ -44,18 +44,21 @@ export const testeEmL: Desenho = {
     { tipo: 'bancada', id: 'fundo', pedra: 0, largura: 200, profundidade: 60, altura: PADRAO.espessura, posicao: { parede: 'fundo', distancia: 0 }, recortes: [cuba(130)], supostos: [] },
     { tipo: 'bancada', id: 'lateral', pedra: 0, largura: 110, profundidade: 60, altura: PADRAO.espessura, posicao: { parede: 'esquerda', distancia: 60 }, recortes: [cooktop(50)], supostos: [] },
     { tipo: 'saia', id: 'saia', pedra: 1, altura: 8, lados: ['frente', 'esquerda', 'direita'], supostos: [] },
-    { tipo: 'rodabanca', id: 'rodabanca', pedra: 1, altura: 10, supostos: [] },
+    { tipo: 'rodabanca', id: 'rodabanca', pedra: 1, altura: 10, lados: [], supostos: [] },
     { tipo: 'fechamento', id: 'pe-fundo', bancada: 'fundo', sentido: 'lateral', posicao: 198, largura: 60, espessura: 2, pedra: 1, supostos: [] },
     { tipo: 'fechamento', id: 'pe-lateral', bancada: 'lateral', sentido: 'lateral', posicao: 0, largura: 60, espessura: 2, pedra: 1, supostos: [] },
   ],
 };
 
 const preto = { nome: 'Preto São Gabriel', acabamento: 'polido' as const, supostos: [] };
+/** Segue a foto de um lavatório pronto da marmoraria. */
 export const lavatorio: Desenho = {
   nome: 'Lavatório', lugar: 'esquerda', ambiente: null, pedras: [{ nome: 'Branco Itaúnas', acabamento: 'polido', supostos: [] }], alturaBancada: 85, supostos: [],
   pecas: [
-    { tipo: 'bancada', id: 'lav', pedra: 0, largura: 140, profundidade: 50, altura: 2, posicao: { parede: 'fundo', distancia: 0 }, recortes: [{ tipo: 'esculpido', formato: 'retangular', ...PADRAO.esculpido, posicao: 70, supostos: [] }], supostos: [] },
-    { tipo: 'saia', id: 'borda', pedra: 0, altura: 10, lados: ['frente', 'esquerda', 'direita'], supostos: [] },
+    { tipo: 'bancada', id: 'lav', pedra: 0, largura: 100, profundidade: 50, altura: 2, posicao: { parede: 'fundo', distancia: 0 }, recortes: [{ tipo: 'esculpido', formato: 'retangular', ...PADRAO.esculpido, posicao: 50, supostos: [] }], supostos: [] },
+    { tipo: 'saia', id: 'borda', pedra: 0, altura: 16, lados: ['frente', 'direita'], supostos: [] },
+    { tipo: 'rodabanca', id: 'roda', pedra: 0, altura: 15, lados: ['esquerda'], supostos: [] },
+    { tipo: 'prateleira', id: 'prat', bancada: 'lav', pedra: 0, altura: 32, profundidade: 50, espessura: 8, supostos: [] },
   ],
 };
 export const ilha: Desenho = {

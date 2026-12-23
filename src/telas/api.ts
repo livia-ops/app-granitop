@@ -14,13 +14,15 @@ async function chamar<T>(caminho: string, corpo?: unknown, method = 'POST'): Pro
   return dados;
 }
 
+const base64 = (dataUrl: string | null) => dataUrl?.split(',')[1] ?? null;
+
 export const api = {
   sessao: () => chamar('sessao'),
   entrar: (senha: string) => chamar('entrar', { senha }),
   sair: () => chamar('sair', {}),
-  ler: (foto: string | null, descricao: string, cor: string) => chamar<Leitura>('ler', { foto, descricao, cor }),
-  alterar: (desenho: Desenho, pedido: string) => chamar<Alteracao>('alterar', { desenho, pedido }),
-  alterarTudo: (desenhos: Desenho[], pedido: string) => chamar<AlteracaoGeral>('alterar-tudo', { desenhos, pedido }),
+  ler: (foto: string | null, referencia: string | null, descricao: string, cor: string) => chamar<Leitura>('ler', { foto: base64(foto), referencia: base64(referencia), descricao, cor }),
+  alterar: (desenho: Desenho, pedido: string, referencia: string | null) => chamar<Alteracao>('alterar', { desenho, pedido, referencia: base64(referencia) }),
+  alterarTudo: (desenhos: Desenho[], pedido: string, referencia: string | null) => chamar<AlteracaoGeral>('alterar-tudo', { desenhos, pedido, referencia: base64(referencia) }),
   salvar: (id: string, projeto: Projeto) => chamar('projetos', { id, projeto }),
   listar: () => chamar<ProjetoSalvo[]>('projetos'),
   abrir: (id: string) => chamar<Projeto>(`ver/${encodeURIComponent(id)}`),

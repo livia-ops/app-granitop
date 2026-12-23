@@ -15,7 +15,7 @@ const tanque = {
     { tipo: 'fechamento', id: 'p3', bancada: 'p1', sentido: 'lateral', posicao: 198, largura: 60, espessura: 2, pedra: 1, supostos: [] }],
 };
 const lido = { desenhos: [cozinha, tanque], duvidas: ['O recorte no trecho de 92 da Cozinha é o cooktop?'] };
-const escuro = process.argv[4] === 'escuro';
+const escuro = process.argv[4] === 'escuro', referencia = process.argv[5];
 const nav = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await nav.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, colorScheme: escuro ? 'dark' : 'light' });
 p.on('pageerror', e => console.log('ERRO', e.message));
@@ -37,14 +37,16 @@ await p.goto('http://localhost:5199/');
 await p.getByLabel('Senha').fill('errada'); await p.getByRole('button', { name: 'Entrar' }).click();
 await p.getByText('Senha incorreta.').waitFor(); await tirar(0);
 await p.getByLabel('Senha').fill('teste-local'); await p.getByRole('button', { name: 'Entrar' }).click();
-await p.locator('input[type=file]').setInputFiles(foto);
-await p.locator('.foto img').waitFor();
+await p.locator('input[type=file]').first().setInputFiles(foto);
+await p.getByAltText('Rascunho escolhido').waitFor();
+if (referencia) { await p.locator('input[type=file]').nth(1).setInputFiles(referencia); await p.getByAltText('Referência escolhida').waitFor(); }
 await p.getByLabel('Cor do granito').fill('Preto São Gabriel');
 await p.getByLabel('O que está desenhado').fill('Bancada reta em São Gabriel');
 await p.getByLabel('Cliente').fill('Teste'); await p.getByLabel('Valor do orçamento').fill('1,800');
 await tirar(1);
 await p.getByRole('button', { name: 'Ler rascunho' }).click();
 await p.getByText('Confira antes de gerar').waitFor();
+if (Boolean(enviado.referencia) !== Boolean(referencia)) throw new Error('referência não enviada');
 if (enviado.cor !== 'Preto São Gabriel') throw new Error('cor não enviada');
 console.log('foto enviada, KB:', Math.round(enviado.foto.length * 0.75 / 1024));
 await tirar(2);
@@ -67,7 +69,7 @@ await p.reload(); await p.getByText('R$ 1.800,00').waitFor();
 
 // Etapa 3: imagem, link em outro navegador sem senha, lista e apagar
 await p.getByRole('button', { name: 'Tudo junto' }).click(); await p.waitForTimeout(1000);
-await p.getByRole('button', { name: 'Sim, alterar' }).click(); await p.getByLabel('O que precisa mudar?').fill('tanque mais alto, atrás'); await p.getByRole('button', { name: 'Alterar', exact: true }).click();
+await p.getByRole('button', { name: 'Sim, alterar' }).click(); await p.getByLabel('O que precisa mudar?').fill('tanque mais alto, atrás'); if (referencia) { await p.locator('.alterar input[type=file]').setInputFiles(referencia); await p.getByAltText('Referência escolhida').waitFor(); await tirar('F'); } await p.getByRole('button', { name: 'Alterar', exact: true }).click();
 await p.getByText('Pus o tanque atrás').waitFor(); await p.waitForTimeout(1000); await tirar('T', false);
 await p.getByRole('button', { name: 'Arrastar peças' }).click(); await tirar('P', false);
 const alca = await p.locator('.planta g rect').last().boundingBox();

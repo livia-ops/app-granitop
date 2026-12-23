@@ -102,6 +102,10 @@ describe('tudo junto', () => {
     expect(girarNaPlanta(q)).toMatchObject({ w: 60, d: 270, frente: 'esquerda' });
     expect([1, 2, 3, 4].reduce(girarNaPlanta, q)).toEqual(q);
   });
+  it('rodabanca salva sem lados continua abrindo', () => {
+    const antigo = { cliente: '', valor: null, desenhos: [{ ...testeEmL, pecas: testeEmL.pecas.map(q => { const { lados: _, ...o } = q as { lados?: unknown }; return q.tipo === 'rodabanca' ? o : q; }) }] };
+    expect(Projeto.parse(antigo).desenhos).toEqual([testeEmL]);
+  });
   it('projeto salvo antes de existir o lugar continua abrindo', () => {
     const antigo = { cliente: 'Ana', valor: 1, desenhos: [saoGabriel, lavatorio].map(({ lugar: _, ambiente: _a, ...d }) => d) };
     expect(Projeto.parse(antigo).desenhos.map(d => d.lugar)).toEqual(['fundo', 'esquerda']);

@@ -50,6 +50,17 @@ describe('conferência', () => {
     expect(conferir(p)).toEqual([]);
     expect(placas(ed.remover(p, 'b128'))).toEqual([]);
   });
+  it('prateleira acompanha a bancada e sai com ela', () => {
+    let p = ed.adicionarPrateleira(saoGabriel, 'b92');
+    const prat = () => p.pecas.find(q => q.tipo === 'prateleira');
+    expect(prat()).toMatchObject({ bancada: 'b92', profundidade: 60 });
+    p = ed.mudarMedida(p, 'b92', 'profundidade', 50);
+    expect(prat()).toMatchObject({ profundidade: 50 });
+    p = ed.mudarPeca(p, prat()!.id, { altura: 25 });
+    expect(prat()).toMatchObject({ altura: 25, supostos: ['profundidade', 'espessura'] });
+    p = ed.remover(p, 'b92');
+    expect(prat()).toBeUndefined();
+  });
   it('soleira e túmulo entram soltos e mudam de medida', () => {
     let p = ed.adicionar(ed.adicionar(soleiras, 'soleira'), 'tumulo');
     p = ed.mudarMedida(p, 's1', 'largura', 90);

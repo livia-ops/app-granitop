@@ -86,11 +86,15 @@ label small{display:block;margin-top:6px;color:var(--mute);font-weight:400;font-
 .dupla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .erro{color:var(--ruim);font-weight:600}
 .foto img,details img{display:block;max-width:100%;max-height:46vh;margin:0 auto 12px;border-radius:14px}
+.alterar .foto{margin-top:14px}
+.foto:not(:first-child) img{max-height:30vh}
+.foto small{display:block;margin-top:6px;color:var(--mute);font-size:.8125rem}
+.foto .leve{margin-top:6px}
 .botao{position:relative;display:flex;align-items:center;justify-content:center;gap:10px}
 .botao svg{width:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
 .botao input{position:absolute;inset:0;height:100%;margin:0;opacity:0;cursor:pointer}
-.foto label:first-child{flex-direction:column;min-height:150px;border:1.5px dashed var(--mute);border-radius:18px}
-.foto label:first-child svg{width:36px}
+.foto:first-child label:first-child{flex-direction:column;min-height:150px;border:1.5px dashed var(--mute);border-radius:18px}
+.foto:first-child label:first-child svg{width:36px}
 
 .cartao,.aviso{margin-top:14px;padding:16px;border-radius:18px;background:var(--cartao);box-shadow:var(--sombra)}
 .cartao input,.cartao select{background:var(--campo);border-color:transparent}

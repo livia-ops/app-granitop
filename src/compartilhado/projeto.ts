@@ -77,6 +77,8 @@ export const Rodabanca = z.object({
   tipo: z.literal('rodabanca'),
   id,
   altura: cm,
+  /** Pontas em que ela também sobe, quando ali há uma parede. */
+  lados: z.array(z.enum(['esquerda', 'direita'])),
   pedra,
   supostos,
 });
@@ -93,6 +95,21 @@ export const Fechamento = z.object({
   posicao: z.number().min(0).max(1000),
   /** Comprimento da placa: na lateral, da parede para a frente; na frontal, ao longo da bancada. */
   largura: cm,
+  espessura: cm,
+  pedra,
+  supostos,
+});
+
+/** Prateleira de pedra suspensa embaixo de uma bancada, na largura toda dela. */
+export const Prateleira = z.object({
+  tipo: z.literal('prateleira'),
+  id,
+  /** id da bancada que fica em cima. */
+  bancada: id,
+  /** Do chão até o topo dela. */
+  altura: cm,
+  profundidade: cm,
+  /** Altura da beirada vista de frente. */
   espessura: cm,
   pedra,
   supostos,
@@ -128,7 +145,7 @@ export const Tumulo = z.object({
   supostos,
 });
 
-export const Peca = z.discriminatedUnion('tipo', [Bancada, Churrasqueira, Saia, Rodabanca, Fechamento, Soleira, Tumulo]);
+export const Peca = z.discriminatedUnion('tipo', [Bancada, Churrasqueira, Saia, Rodabanca, Fechamento, Soleira, Tumulo, Prateleira]);
 
 /** Onde o desenho fica quando todos aparecem juntos no mesmo ambiente. */
 export const LUGARES = ['fundo', 'esquerda', 'direita', 'ilha'] as const;
@@ -156,11 +173,15 @@ export const Desenho = z.object({
   supostos,
 });
 
-/** Projetos salvos antes de existir "lugar" e "ambiente" continuam abrindo. */
+/** Projetos salvos antes de existir "lugar", "ambiente" e os lados da rodabanca continuam abrindo. */
 function atualizar(p: unknown) {
   const desenhos = (p as { desenhos?: unknown } | null)?.desenhos;
-  if (!Array.isArray(desenhos) || desenhos.every(d => d?.lugar && d.ambiente !== undefined) || !desenhos.every(d => Array.isArray(d?.pecas) && Array.isArray(d?.supostos))) return p;
-  return { ...(p as object), desenhos: distribuir(desenhos.map(d => ({ ambiente: null, ...d, ...(!d.lugar && { lugar: 'fundo', supostos: [...d.supostos, 'lugar'] }) }))) };
+  if (!Array.isArray(desenhos) || !desenhos.every(d => Array.isArray(d?.pecas) && Array.isArray(d?.supostos))) return p;
+  const novos = desenhos.map(d => ({
+    ambiente: null, ...d, ...(!d.lugar && { lugar: 'fundo', supostos: [...d.supostos, 'lugar'] }),
+    pecas: d.pecas.map((q: { tipo?: string } | null) => (q?.tipo === 'rodabanca' ? { lados: [], ...q } : q)),
+  }));
+  return { ...(p as object), desenhos: desenhos.every(d => d.lugar) ? novos : distribuir(novos) };
 }
 
 /** O pedido de um cliente: um valor só, com um ou mais desenhos. */
@@ -178,6 +199,7 @@ export type Fechamento = z.infer<typeof Fechamento>;
 export type Projeto = z.infer<typeof Projeto>;
 export type Peca = z.infer<typeof Peca>;
 export type Bancada = z.infer<typeof Bancada>;
+export type Prateleira = z.infer<typeof Prateleira>;
 export type Soleira = z.infer<typeof Soleira>;
 export type Tumulo = z.infer<typeof Tumulo>;
 export type Churrasqueira = z.infer<typeof Churrasqueira>;
@@ -190,6 +212,7 @@ export const PADRAO = {
   espessura: 2,
   saia: 8,
   rodabanca: 10,
+  prateleira: { altura: 30, espessura: 8 },
   cuba: { largura: 46, profundidade: 34 },
   cooktop: { largura: 58, profundidade: 50 },
   tanque: { largura: 55, profundidade: 45 },

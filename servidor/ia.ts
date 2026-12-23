@@ -3,7 +3,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
 import { Alteracao, AlteracaoGeral, type DesenhoLido, Leitura, type Lugares } from '../src/compartilhado/leitura';
 import type { Desenho, Peca } from '../src/compartilhado/projeto';
-import { distribuir, embolado, fixar, planta, temBancada } from '../src/compartilhado/disposicao';
+import { daBancada, distribuir, embolado, fixar, planta, temBancada } from '../src/compartilhado/disposicao';
 import { ALTERAR, ALTERAR_TUDO, LER } from './instrucoes';
 
 /** Erro com mensagem pronta para mostrar a quem usa o app. */
@@ -38,21 +38,26 @@ async function pedir<T extends z.ZodType>(chave: string, schema: T, system: stri
   }
 }
 
+const imagem = (data: string): Conteudo[number] => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } });
+/** A foto de um trabalho pronto vai com o aviso, para não ser lida como rascunho. */
+const comReferencia = (foto: string | null): Conteudo => (foto ? [{ type: 'text', text: 'A próxima imagem é a foto de referência, de um trabalho pronto. Não é o rascunho.' }, imagem(foto)] : []);
+
 /** Ids previsíveis e referências sempre válidas, para a tela e o 3D nunca apontarem para o que não existe. */
 export function arrumar<T extends DesenhoLido>(d: T): T {
   const novo = new Map<string, string>();
   d.pecas.forEach((q, i) => { if (!novo.has(q.id)) novo.set(q.id, `p${i + 1}`); });
   const pecas = d.pecas.map((q, i): Peca => {
     const base = { id: `p${i + 1}`, pedra: q.pedra < d.pedras.length ? q.pedra : 0 };
-    return q.tipo === 'fechamento' ? { ...q, ...base, bancada: novo.get(q.bancada) ?? '' } : { ...q, ...base };
+    return daBancada(q) ? { ...q, ...base, bancada: novo.get(q.bancada) ?? '' } : { ...q, ...base };
   });
   const bancadas = new Set(pecas.filter(q => q.tipo === 'bancada').map(q => q.id));
-  return { ...d, supostos: temBancada(d) ? d.supostos : d.supostos.filter(s => s !== 'alturaBancada'), pecas: pecas.filter(q => q.tipo !== 'fechamento' || bancadas.has(q.bancada)) };
+  return { ...d, supostos: temBancada(d) ? d.supostos : d.supostos.filter(s => s !== 'alturaBancada'), pecas: pecas.filter(q => !daBancada(q) || bancadas.has(q.bancada)) };
 }
 
-export async function ler(chave: string, { foto, descricao, cor }: { foto: string | null; descricao: string; cor: string }): Promise<{ desenhos: Desenho[]; duvidas: string[] }> {
+export async function ler(chave: string, { foto, referencia, descricao, cor }: { foto: string | null; referencia: string | null; descricao: string; cor: string }): Promise<{ desenhos: Desenho[]; duvidas: string[] }> {
   const content: Conteudo = [];
-  if (foto) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: foto } });
+  if (foto) content.push(imagem(foto));
+  content.push(...comReferencia(referencia));
   content.push({ type: 'text', text: `<cor_do_granito>${cor.trim() || '(não informada)'}</cor_do_granito>\n<descricao>\n${descricao.trim() || '(sem descrição)'}\n</descricao>` });
   const r = await pedir(chave, Leitura, LER, 'medium', content);
   const desenhos = r.desenhos.map((d): Desenho => ({ ...arrumar(d), ambiente: null })), comLugar = situar(desenhos, r.ambiente);
@@ -66,17 +71,17 @@ function situar(desenhos: Desenho[], lugares: Lugares) {
 }
 
 /** Envia só o desenho aberto: custa menos e não mexe nos outros. */
-export async function alterar(chave: string, { ambiente, ...desenho }: Desenho, pedido: string): Promise<Desenho & { resposta: string }> {
+export async function alterar(chave: string, { ambiente, ...desenho }: Desenho, pedido: string, referencia: string | null): Promise<Desenho & { resposta: string }> {
   const text = `<desenho>\n${JSON.stringify(desenho)}\n</desenho>\n<alteracao>\n${pedido}\n</alteracao>`;
-  return { ...arrumar(await pedir(chave, Alteracao, ALTERAR, 'low', [{ type: 'text', text }])), ambiente };
+  return { ...arrumar(await pedir(chave, Alteracao, ALTERAR, referencia ? 'medium' : 'low', [...comReferencia(referencia), { type: 'text', text }])), ambiente };
 }
 
 /** Muda o conjunto: onde cada desenho fica, e também as peças, se o pedido falar delas. */
-export async function alterarTudo(chave: string, recebidos: Desenho[], pedido: string): Promise<{ desenhos: Desenho[]; resposta: string }> {
+export async function alterarTudo(chave: string, recebidos: Desenho[], pedido: string, referencia: string | null): Promise<{ desenhos: Desenho[]; resposta: string }> {
   const { itens } = planta(recebidos), atuais = fixar(itens);
   const mapa = itens.map((q, i) => ({ desenho: i, nome: q.desenho.nome, x: Math.round(q.x), z: Math.round(q.z), ocupaEmX: q.w, ocupaEmZ: q.d, frente: q.frente, alturaBancada: q.desenho.alturaBancada }));
   const text = `<desenhos>\n${JSON.stringify(atuais.map(({ ambiente: _, ...d }, numero) => ({ numero, desenho: d })))}\n</desenhos>\n<ambiente_atual>\n${JSON.stringify(mapa)}\n</ambiente_atual>\n<alteracao>\n${pedido}\n</alteracao>`;
-  const r = await pedir(chave, AlteracaoGeral, ALTERAR_TUDO, 'medium', [{ type: 'text', text }]);
+  const r = await pedir(chave, AlteracaoGeral, ALTERAR_TUDO, 'medium', [...comReferencia(referencia), { type: 'text', text }]);
   const novos = r.mudados.filter(m => m.numero < 0 || m.numero >= atuais.length).map((m): Desenho => ({ ...arrumar(m.desenho), ambiente: null }));
   const mudados = atuais.map((d, i) => { const m = r.mudados.find(q => q.numero === i); return m ? { ...arrumar(m.desenho), ambiente: d.ambiente } : d; });
   const desenhos = situar([...mudados, ...novos], r.ambiente).filter((_, i) => !r.removidos.includes(i));

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { conferir, ehVolume, fechamentos, temBancada, volumes } from '../compartilhado/disposicao';
+import { conferir, ehVolume, fechamentos, prateleiras, temBancada, volumes } from '../compartilhado/disposicao';
 import * as ed from '../compartilhado/edicao';
-import { ACABAMENTOS, type Bancada, CORES, type Desenho, type Fechamento, type Peca, type Projeto, type Recorte } from '../compartilhado/projeto';
+import { ACABAMENTOS, type Bancada, CORES, type Desenho, type Fechamento, type Peca, type Prateleira, type Projeto, type Recorte } from '../compartilhado/projeto';
 import { Abas } from './Abas';
 import { Logo } from './Logo';
 import { lerCm, lerReais, reais } from '../compartilhado/valores';
@@ -77,7 +77,19 @@ function CartaoFechamento({ p, b, f, mudar }: { p: Desenho; b: Bancada; f: Fecha
   );
 }
 
-function CartaoPeca({ p, q, mudar }: { p: Desenho; q: Exclude<Peca, Fechamento>; mudar: (p: Desenho) => void }) {
+function CartaoPrateleira({ p, q, mudar }: { p: Desenho; q: Prateleira; mudar: (p: Desenho) => void }) {
+  const m = (campo: 'altura' | 'profundidade' | 'espessura', nome: string) =>
+    <Medida nome={nome} valor={q[campo]} suposto={q.supostos.includes(campo)} mudar={v => mudar(ed.mudarPeca(p, q.id, { [campo]: v }))} />;
+  return (
+    <div className="recorte">
+      <strong>Prateleira</strong>
+      <div className="medidas">{m('altura', 'Do chão até o topo')}{m('profundidade', 'Profundidade')}{m('espessura', 'Beirada')}<Cor p={p} q={q} mudar={mudar} /></div>
+      <button type="button" className="leve" onClick={() => mudar(ed.remover(p, q.id))}>Tirar prateleira</button>
+    </div>
+  );
+}
+
+function CartaoPeca({ p, q, mudar }: { p: Desenho; q: Exclude<Peca, Fechamento | Prateleira>; mudar: (p: Desenho) => void }) {
   const m = (campo: 'largura' | 'profundidade' | 'altura', nome: string, valor: number) =>
     <Medida nome={nome} valor={valor} suposto={q.supostos.includes(campo)} mudar={v => mudar(ed.mudarMedida(p, q.id, campo, v))} />;
   const volume = ehVolume(q), noChao = q.tipo === 'soleira' || q.tipo === 'tumulo';
@@ -98,11 +110,17 @@ function CartaoPeca({ p, q, mudar }: { p: Desenho; q: Exclude<Peca, Fechamento>;
         <label key={l} className="opcao"><input type="checkbox" checked={q.lados.includes(l)} onChange={e =>
           mudar(ed.mudarPeca(p, q.id, { lados: e.target.checked ? [...q.lados, l] : q.lados.filter(x => x !== l) }))} />{LADOS[l]}</label>
       ))}</fieldset>}
+      {q.tipo === 'rodabanca' && <fieldset><legend>Também sobe na parede</legend>{(['esquerda', 'direita'] as const).map(l => (
+        <label key={l} className="opcao"><input type="checkbox" checked={q.lados.includes(l)} onChange={e =>
+          mudar(ed.mudarPeca(p, q.id, { lados: e.target.checked ? [...q.lados, l] : q.lados.filter(x => x !== l) }))} />{LADOS[l]}</label>
+      ))}</fieldset>}
       {q.tipo === 'bancada' && <>
         {q.recortes.map((r, i) => <CartaoRecorte key={i} p={p} id={q.id} r={r} i={i} mudar={mudar} />)}
         {fechamentos(p, q).map(f => <CartaoFechamento key={f.id} p={p} b={q} f={f} mudar={mudar} />)}
+        {prateleiras(p, q).map(o => <CartaoPrateleira key={o.id} p={p} q={o} mudar={mudar} />)}
         <div className="acoes">{chaves(RECORTES).map(t => <button type="button" key={t} onClick={() => mudar(ed.adicionarRecorte(p, q.id, t))}>+ {RECORTES[t]}</button>)}
-          <button type="button" onClick={() => mudar(ed.adicionarFechamento(p, q.id))}>+ Fechamento</button></div>
+          <button type="button" onClick={() => mudar(ed.adicionarFechamento(p, q.id))}>+ Fechamento</button>
+          {!prateleiras(p, q).length && <button type="button" onClick={() => mudar(ed.adicionarPrateleira(p, q.id))}>+ Prateleira</button>}</div>
       </>}
       <div className="acoes">
         {fila.length > 1 && <>

@@ -24,4 +24,7 @@ for (const [nome, viewport] of [['cel', { width: 390, height: 844 }], ['pc', { w
 const p = await b.newPage({ viewport: { width: 1100, height: 760 } });
 await p.goto(pagina); await p.getByRole('button', { name: 'Cozinha toda' }).click(); await p.getByRole('button', { name: 'Lavatório' }).click(); await p.waitForTimeout(1500);
 await p.screenshot({ path: `${pasta}/lavatorio.png` });
+const v = await p.locator('.visor').boundingBox();
+await p.mouse.move(v.x + 300, v.y + 200); await p.mouse.down(); await p.mouse.move(v.x + 190, v.y + 245, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(400);
+await p.screenshot({ path: `${pasta}/lavatorio-cima.png` });
 await b.close();

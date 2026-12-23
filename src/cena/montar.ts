@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { area, bancadas, bordasLivres, fechamentos, ladosAbertos, larguraFundo, paredesNasPontas, planta, subtrair, temBancada, trechoDaPlaca, volumes, type Volume } from '../compartilhado/disposicao';
+import { area, bancadas, bordasLivres, fechamentos, ladosAbertos, larguraFundo, paredesNasPontas, planta, prateleiras, subtrair, temBancada, trechoDaPlaca, volumes, type Volume } from '../compartilhado/disposicao';
 import type { Bancada, Churrasqueira, Desenho, Recorte, Soleira, Tumulo } from '../compartilhado/projeto';
 import { criarMateriais, type Materiais } from './materiais';
 
@@ -46,16 +46,38 @@ function cuba(g: THREE.Object3D, m: Materiais, r: Recorte, topo: number, D: numb
   torneira(g, m, r, topo, z);
 }
 
-/** Lavatório cavado na própria pedra: fundo em rampa, com a saída de água escondida atrás. */
+/** Lavatório da própria pedra: fundo, de paredes retas, com caimento dos quatro lados para o ralo. */
 function esculpido(g: THREE.Object3D, m: Materiais, pedra: THREE.Material, r: Recorte, topo: number, D: number, E: number) {
-  const { largura: w, profundidade: d } = r, x = r.posicao - w / 2, z = (D - d) / 2, raso = 5, fundo = 12, e = 2, h = fundo + e - E;
+  const { largura: w, profundidade: d } = r, x = r.posicao - w / 2, z = (D - d) / 2, beira = 11, ralo = 12.5, e = 2, h = ralo + e - E;
   for (const zz of [z - e, z + d]) caixa(g, pedra, x - e, topo - E - h, zz, w + 2 * e, h, e);
   for (const xx of [x - e, x + w]) caixa(g, pedra, xx, topo - E - h, z, e, h, d);
-  const rampa = caixa(g, pedra, x, topo - (raso + fundo) / 2 - e, z, w, e, Math.hypot(d, fundo - raso));
-  rampa.position.z = (z + d / 2) * M;
-  rampa.rotation.x = -Math.atan((fundo - raso) / d);
-  caixa(g, m.preto, x, topo - fundo + 0.1, z, w, 0.5, 1.6).castShadow = false;
+  caixa(g, pedra, x, topo - ralo - e, z, w, e, d);
+  // Quatro planos que se encontram no ralo
+  const cantos = [[x, z], [x, z + d], [x + w, z + d], [x + w, z]], cx = x + w / 2, cz = z + d / 2, pos: number[] = [], uv: number[] = [];
+  cantos.forEach((a, i) => {
+    const b = cantos[(i + 1) % 4];
+    for (const [px, py, pz] of [[a[0], topo - beira, a[1]], [b[0], topo - beira, b[1]], [cx, topo - ralo, cz]]) { pos.push(px * M, py * M, pz * M); uv.push(px * M, -pz * M); }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeVertexNormals();
+  const fundo = new THREE.Mesh(geo, pedra);
+  fundo.receiveShadow = true;
+  g.add(fundo);
+  for (const [px, pz] of cantos) traco(g, m.vinco, [px, topo - beira + 0.05, pz], [cx, topo - ralo + 0.05, cz]);
+  cilindro(g, m.louca, cx, topo - ralo - 0.2, cz, 3.4, 0.8);
+  cilindro(g, m.preto, cx, topo - ralo - 0.2, cz, 2, 0.9);
   torneira(g, m, r, topo, z);
+}
+
+/** Linha fina entre dois pontos, em cm. */
+function traco(g: THREE.Object3D, mat: THREE.Material, de: number[], ate: number[]) {
+  const a = new THREE.Vector3(...de).multiplyScalar(M), b = new THREE.Vector3(...ate).multiplyScalar(M);
+  const o = new THREE.Mesh(new THREE.BoxGeometry(0.002, 0.0005, a.distanceTo(b)), mat);
+  o.position.copy(a).add(b).multiplyScalar(0.5);
+  g.add(o);
+  o.lookAt(g.localToWorld(b.clone()));
 }
 
 function torneira(g: THREE.Object3D, m: Materiais, r: Recorte, topo: number, z: number) {
@@ -115,8 +137,8 @@ function montarBancada(g: THREE.Group, m: Materiais, p: Desenho, b: Bancada) {
     if (s.tipo === 'rodabanca') {
       caixa(g, m.pedras[s.pedra], 0, topo, 0, L, s.altura, 2);
       if (b.posicao.parede !== 'fundo') continue; // o canto já é fechado pela peça do fundo
-      if (pontas.esquerda) caixa(g, m.pedras[s.pedra], 0, topo, 2, 2, s.altura, D - 2);
-      if (pontas.direita) caixa(g, m.pedras[s.pedra], L - 2, topo, 2, 2, s.altura, D - 2);
+      if (pontas.esquerda || (s.lados.includes('esquerda') && b.posicao.distancia < 1)) caixa(g, m.pedras[s.pedra], 0, topo, 2, 2, s.altura, D - 2);
+      if (pontas.direita || (s.lados.includes('direita') && b.posicao.distancia + L > larguraFundo(p) - 1)) caixa(g, m.pedras[s.pedra], L - 2, topo, 2, 2, s.altura, D - 2);
     }
   }
   // Placas que descem até o chão
@@ -127,6 +149,11 @@ function montarBancada(g: THREE.Group, m: Materiais, p: Desenho, b: Bancada) {
     // A lateral para atrás da frontal, quando as duas se encontram.
     const atras = frontais.filter(o => f.posicao < o.posicao + o.largura && f.posicao + f.espessura > o.posicao).map(o => D - o.espessura);
     caixa(g, mat, f.posicao, 0, 0, f.espessura, alto, Math.min(f.largura, ...atras));
+  }
+  for (const q of prateleiras(p, b)) {
+    // Encaixa entre as placas das pontas e atrás das da frente.
+    const [[x0, x1] = [0, L]] = subtrair([0, L], placas.filter(f => f.sentido === 'lateral' && (f.posicao < 1 || f.posicao + f.espessura > L - 1)).map(trechoDaPlaca));
+    caixa(g, m.pedras[q.pedra], x0, Math.max(0, q.altura - q.espessura), 0, x1 - x0, Math.min(q.espessura, q.altura), Math.min(q.profundidade, ...frontais.map(f => D - f.espessura), placas.length ? D - 0.3 : D));
   }
   // Emenda com a bancada vizinha.
   const temBancadaAntes = bancadas(p).some(o => o !== b && o.posicao.parede === b.posicao.parede && Math.abs(o.posicao.distancia + o.largura - b.posicao.distancia) <= 1);
@@ -232,7 +259,7 @@ export function montar(p: Desenho, { noAmbiente = false }: Opcoes = {}) {
     else if (v.tipo === 'soleira') montarSoleira(g, m, v);
     else montarTumulo(g, m, v);
     const r = area(v, W), t = p.alturaBancada;
-    const [y0, y1] = v.tipo === 'bancada' ? [fechamentos(p, v).length ? 0 : t - 18, t + 28] : v.tipo === 'churrasqueira' ? [t - 38, t - 38 + v.altura]
+    const [y0, y1] = v.tipo === 'bancada' ? [fechamentos(p, v).length || prateleiras(p, v).length ? 0 : t - 18, t + 28] : v.tipo === 'churrasqueira' ? [t - 38, t - 38 + v.altura]
       : v.tipo === 'soleira' ? [0, 40] : [0, v.altura + v.cabeceira + (v.tipo === 'tumulo' && v.cruz ? CRUZ : 0)];
     // Os pedaços de parede da soleira passam das pontas dela
     const px = v.tipo === 'soleira' && v.posicao.parede === 'fundo' ? 15 : 0, pz = v.tipo === 'soleira' && !px ? 15 : 0;
@@ -250,7 +277,7 @@ export function montar(p: Desenho, { noAmbiente = false }: Opcoes = {}) {
     raiz.add(o);
   };
   const tem = (q: string) => volumes(p).some(v => v.posicao.parede === q);
-  const temPlaca = p.pecas.some(q => q.tipo === 'fechamento' || q.tipo === 'soleira' || q.tipo === 'tumulo'), sobra = 2, xe = tem('esquerda') ? 0 : -sobra, xd = W * M + (tem('direita') ? 0 : sobra), ya = temPlaca ? 0 : -1, yb = Math.max(alto * M + 0.6, 2.1), zf = frente * M + sobra;
+  const temPlaca = p.pecas.some(q => q.tipo === 'fechamento' || q.tipo === 'prateleira' || q.tipo === 'soleira' || q.tipo === 'tumulo'), sobra = 2, xe = tem('esquerda') ? 0 : -sobra, xd = W * M + (tem('direita') ? 0 : sobra), ya = temPlaca ? 0 : -1, yb = Math.max(alto * M + 0.6, 2.1), zf = frente * M + sobra;
   if (temBancada(p)) plano(xd - xe, yb - ya, (xe + xd) / 2, (ya + yb) / 2, -0.002, 0);
   if (tem('esquerda')) plano(zf, yb - ya, -0.002, (ya + yb) / 2, zf / 2, Math.PI / 2);
   if (tem('direita')) plano(zf, yb - ya, W * M + 0.002, (ya + yb) / 2, zf / 2, -Math.PI / 2);

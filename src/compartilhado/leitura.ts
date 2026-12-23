@@ -8,6 +8,9 @@ export type DesenhoLido = z.infer<typeof DesenhoLido>;
 const Lugares = z.array(Ambiente.extend({ desenho: z.number().int() }));
 export type Lugares = z.infer<typeof Lugares>;
 
+/** JPEG em base64, já reduzido no aparelho. */
+const Foto = z.string().max(4_000_000).nullable().default(null);
+
 /** O que a IA devolve. Cliente e valor vêm do formulário e nunca passam por ela. */
 export const Leitura = z.object({
   /** Um por desenho da folha, na ordem em que aparecem. */
@@ -34,14 +37,16 @@ export const AlteracaoGeral = z.object({
   resposta: z.string(),
 });
 export type AlteracaoGeral = { desenhos: Desenho[]; resposta: string };
-export const PedidoGeral = z.object({ desenhos: z.array(Desenho).min(1).max(30), pedido: z.string().trim().min(1).max(1000) });
+export const PedidoGeral = z.object({ desenhos: z.array(Desenho).min(1).max(30), pedido: z.string().trim().min(1).max(1000), referencia: Foto });
 
 export const PedidoLeitura = z.object({
-  /** JPEG em base64, já reduzido no aparelho. */
-  foto: z.string().max(4_000_000).nullable(),
+  /** O rascunho. */
+  foto: Foto,
+  /** Foto de um trabalho pronto, para copiar o estilo. */
+  referencia: Foto,
   descricao: z.string().max(3000),
   /** Campo próprio do formulário. */
   cor: z.string().max(120).default(''),
 }).refine(p => p.foto || p.descricao.trim(), 'Envie a foto ou descreva o projeto.');
 
-export const PedidoAlteracao = z.object({ desenho: Desenho, pedido: z.string().trim().min(1).max(1000) });
+export const PedidoAlteracao = z.object({ desenho: Desenho, pedido: z.string().trim().min(1).max(1000), referencia: Foto });

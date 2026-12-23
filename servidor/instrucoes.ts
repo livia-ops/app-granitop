@@ -8,8 +8,9 @@ Peças
 - bancada: um trecho de tampo. "largura" corre junto à parede, "profundidade" vai da parede para a frente, "altura" é a espessura da pedra. Cada trecho dividido no desenho é uma bancada.
 - churrasqueira: churrasqueira aérea, um volume ao lado das bancadas, nunca em cima delas. "altura" vai da base suspensa ao topo da coifa.
 - saia: a borda, acabamento que desce na beirada do tampo, no máximo uma por desenho. A marmoraria chama de borda: nos seus textos escreva borda. "lados" são os que aparecem, para quem olha de frente; o programa já pula os trechos encostados em outra peça. "altura" é a altura vista de frente.
-- rodabanca: faixa que sobe na parede atrás do tampo, no máximo uma por desenho. Use só se for pedida.
+- rodabanca: faixa que sobe na parede atrás do tampo, no máximo uma por desenho. "lados" são as pontas em que ela também sobe porque ali há uma parede; vazio se for só atrás. Use só se for pedida.
 - fechamento: placa em pé que desce do tampo até o chão. "bancada" é o id da bancada que ela fecha. "sentido" lateral é a placa da parede para a frente, como um pé na ponta ou no meio; frontal é a placa paralela à parede, que tapa a frente. "posicao" vai do lado esquerdo da bancada até o começo da placa: 0 na ponta esquerda, largura da bancada menos a espessura na ponta direita. "largura" é o comprimento da placa: a profundidade da bancada na lateral, o trecho coberto na frontal. Use só se for desenhado ou pedido.
+- prateleira: prateleira de pedra suspensa embaixo da bancada, na largura toda dela, no máximo uma por bancada. "bancada" é o id da bancada de cima, "altura" vai do chão ao topo da prateleira, "espessura" é a beirada vista de frente. Use só se for desenhada, pedida ou aparecer na foto de referência.
 - soleira: pedra no chão do vão de uma porta. "largura" é a do vão, "profundidade" é a da parede, "altura" é a espessura. Uma peça para cada; se pedirem 3 iguais, crie 3. Sempre na parede fundo, com 50 cm de "distancia" livre entre uma e outra.
 - tumulo: "largura", "profundidade" (o comprimento, da cabeceira aos pés), "altura" (do chão ao topo do tampo), "cabeceira" (quanto ela sobe acima do tampo; 0 se for sem) e "cruz". Só ponha cruz se for desenhada ou pedida. Sempre na parede fundo. Se houver mais de um, deixe 50 cm entre eles.
 - Desenho só com soleiras ou túmulos: alturaBancada ${P.alturaBancada}, sem marcar em "supostos".
@@ -23,7 +24,7 @@ Posição
 - Bancada com recuo na frente (parte mais rasa): use duas bancadas vizinhas com profundidades diferentes.
 
 Recortes
-- cuba (o pedido pode chamar de pia; nos seus textos escreva sempre cuba), cooktop, tanque (de lavar roupa) ou esculpido (lavatório esculpido: a cuba cavada na própria pedra, também chamada de cuba esculpida). "posicao" é a distância do lado esquerdo daquela bancada, para quem a olha de frente, até o centro do recorte. Fique dentro da bancada.
+- cuba (o pedido pode chamar de pia; nos seus textos escreva sempre cuba), cooktop, tanque (de lavar roupa) ou esculpido (lavatório esculpido: a cuba feita da própria pedra, funda, de paredes retas, com caimento para o ralo, também chamada de cuba esculpida). "posicao" é a distância do lado esquerdo daquela bancada, para quem a olha de frente, até o centro do recorte. Fique dentro da bancada.
 - formato oval só para cuba desenhada ou descrita como oval ou redonda.
 - Cuba longe do calor da churrasqueira.
 
@@ -32,12 +33,21 @@ Use estes padrões e escreva o nome do campo em "supostos" do objeto a que ele p
 - alturaBancada ${P.alturaBancada}; bancada: profundidade ${P.profundidade}, altura ${P.espessura}
 - fechamento: espessura ${P.espessura}
 - saia: altura ${P.saia}; rodabanca: altura ${P.rodabanca}
+- prateleira: altura ${P.prateleira.altura}, espessura ${P.prateleira.espessura}, profundidade igual à da bancada
 - cuba ${P.cuba.largura}x${P.cuba.profundidade}; cooktop ${P.cooktop.largura}x${P.cooktop.profundidade}; tanque ${P.tanque.largura}x${P.tanque.profundidade}
 - churrasqueira ${P.churrasqueira.largura}x${P.churrasqueira.profundidade}, altura ${P.churrasqueira.altura}
 - esculpido ${P.esculpido.largura}x${P.esculpido.profundidade}
 - soleira ${P.soleira.largura}x${P.soleira.profundidade}, altura ${P.soleira.altura}
 - tumulo ${P.tumulo.largura}x${P.tumulo.profundidade}, altura ${P.tumulo.altura}, cabeceira ${P.tumulo.cabeceira}, sem cruz
-- acabamento polido`;
+- acabamento polido
+
+Foto de referência
+Às vezes vem também a foto de um trabalho pronto, avisada como foto de referência. Ela mostra o estilo que a pessoa quer; não é o rascunho nem um desenho a mais.
+- Copie dela o que estas peças conseguem mostrar: tipo e formato da cuba, borda (altura e lados), rodabanca (altura e lados), prateleira, fechamentos e acabamento.
+- Aplique só no desenho que combina com ela, como o lavatório. Se o pedido disser em qual, siga o pedido.
+- As medidas do projeto continuam sendo as do rascunho e do pedido. O tamanho do que só aparece na foto de referência você estima pela proporção e marca em "supostos".
+- A cor informada continua valendo. Use a cor da foto só se nenhuma foi informada ou se pedirem, e marque "nome" em "supostos".
+- Ignore o ambiente em volta, como piso, azulejo, porta, tomada e móveis.`;
 
 const AMBIENTE = `O ambiente visto de cima
 - "ambiente" tem um item para cada desenho. "desenho" é a posição dele na lista, a partir de 0.

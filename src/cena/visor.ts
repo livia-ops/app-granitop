@@ -39,7 +39,7 @@ export function abrirVisor(caixa: HTMLElement, alvo: Desenho | Desenho[]): Visor
   cena.add(sol, sol.target);
 
   const emPe = caixa.clientHeight > caixa.clientWidth;
-  let az = emPe ? 0.22 : 0.3, el = Array.isArray(alvo) ? 0.62 : emPe ? 0.5 : 0.3, zoom = 1, pedido = 0;
+  let az = emPe ? 0.22 : 0.3, el = Array.isArray(alvo) || alvo.pecas.some(q => q.tipo === 'bancada' && q.recortes.some(r => r.tipo === 'esculpido')) ? 0.62 : emPe ? 0.5 : 0.3, zoom = 1, pedido = 0;
   const v = new THREE.Vector3();
 
   function desenhar() {

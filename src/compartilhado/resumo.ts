@@ -22,6 +22,7 @@ export function resumo(p: Desenho) {
     temBancada(p) && 'bancada',
     ...(['cuba', 'esculpido', 'cooktop', 'tanque'] as const).map(t => volumes(p).some(v => v.tipo === 'bancada' && v.recortes.some(r => r.tipo === t)) && (t === 'esculpido' ? 'lavatório esculpido' : t)),
     p.pecas.some(q => q.tipo === 'fechamento') && 'fechamento',
+    p.pecas.some(q => q.tipo === 'prateleira') && 'prateleira',
     quantos('soleira', 'soleira'), quantos('tumulo', 'túmulo'),
   ].filter(Boolean) as string[];
   return `${maiuscula(juntar(partes))} em ${cores([p])}`;

@@ -1,4 +1,4 @@
-import { ehVolume, volumes, type Volume } from './disposicao';
+import { daBancada, ehVolume, volumes, type Volume } from './disposicao';
 import { type Bancada, type Desenho, type Fechamento, PADRAO, type Peca, type Pedra, type Recorte } from './projeto';
 
 /** Mudanças feitas na conferência. Nenhuma altera o projeto recebido. */
@@ -37,13 +37,14 @@ function comCantos(p: Desenho, mudar: () => void) {
 
 export const mudarMedida = (p: Desenho, id: string, campo: 'largura' | 'profundidade' | 'altura', valor: number) => editar(p, c => {
   const q = achar(c, id);
-  if (q.tipo === 'fechamento') return;
+  if (daBancada(q)) return;
   tirarSuposto(q, campo);
   if (campo === 'altura') { q.altura = valor; return; }
   if (!ehVolume(q)) return;
   const placas = c.pecas.filter((o): o is Fechamento => o.tipo === 'fechamento' && o.bancada === id);
   if (campo === 'profundidade') {
     for (const f of placas) if (f.sentido === 'lateral' && f.largura === q.profundidade) f.largura = valor;
+    for (const o of c.pecas) if (o.tipo === 'prateleira' && o.bancada === id && o.profundidade === q.profundidade) o.profundidade = valor;
     comCantos(c, () => { q.profundidade = valor; });
     return;
   }
@@ -86,7 +87,7 @@ export const remover = (p: Desenho, id: string) => editar(p, c => {
   const q = achar(c, id);
   comCantos(c, () => {
     if (ehVolume(q)) empurrar(c, q.posicao.parede, q.posicao.distancia + q.largura, -q.largura, id);
-    c.pecas = c.pecas.filter(o => o !== q && !(o.tipo === 'fechamento' && o.bancada === id));
+    c.pecas = c.pecas.filter(o => o !== q && !(daBancada(o) && o.bancada === id));
   });
 });
 
@@ -96,7 +97,7 @@ function idNovo(p: Desenho) {
   return `p${n}`;
 }
 
-export const adicionar = (p: Desenho, tipo: Exclude<Peca['tipo'], 'fechamento'>) => editar(p, c => {
+export const adicionar = (p: Desenho, tipo: Exclude<Peca['tipo'], 'fechamento' | 'prateleira'>) => editar(p, c => {
   const id = idNovo(c), pedra = 0, posicao = { parede: 'fundo' as const, distancia: fimDaParede(c, 'fundo') };
   comCantos(c, () => {
     if (tipo === 'bancada') c.pecas.push({ tipo, id, largura: 100, profundidade: PADRAO.profundidade, altura: PADRAO.espessura, posicao, recortes: [], pedra, supostos: ['largura', 'profundidade', 'altura'] });
@@ -106,7 +107,7 @@ export const adicionar = (p: Desenho, tipo: Exclude<Peca['tipo'], 'fechamento'>)
     if (tipo === 'soleira') c.pecas.push({ tipo, id, ...PADRAO.soleira, posicao: solta, pedra, supostos: ['largura', 'profundidade', 'altura'] });
     if (tipo === 'tumulo') c.pecas.push({ tipo, id, ...PADRAO.tumulo, cruz: false, posicao: solta, pedra, supostos: ['largura', 'profundidade', 'altura', 'cabeceira', 'cruz'] });
     if (tipo === 'saia') c.pecas.push({ tipo, id, altura: PADRAO.saia, lados: ['frente', 'esquerda', 'direita'], pedra, supostos: ['altura'] });
-    if (tipo === 'rodabanca') c.pecas.push({ tipo, id, altura: PADRAO.rodabanca, pedra, supostos: ['altura'] });
+    if (tipo === 'rodabanca') c.pecas.push({ tipo, id, altura: PADRAO.rodabanca, lados: [], pedra, supostos: ['altura'] });
   });
 });
 
@@ -134,7 +135,7 @@ export const temSuposto = (p: Desenho) =>
   [p, ...p.pedras, ...p.pecas, ...p.pecas.flatMap(q => (q.tipo === 'bancada' ? q.recortes : []))].some(o => o.supostos.length > 0);
 
 /** Muda campos simples de uma peça, sem mexer nas vizinhas. */
-export const mudarPeca = (p: Desenho, id: string, m: { pedra?: number; cabeceira?: number; cruz?: boolean } & Partial<Pick<Fechamento, 'sentido' | 'posicao' | 'largura' | 'espessura'>> & { lados?: ('frente' | 'esquerda' | 'direita')[] }) => editar(p, c => {
+export const mudarPeca = (p: Desenho, id: string, m: { pedra?: number; cabeceira?: number; cruz?: boolean; altura?: number; profundidade?: number } & Partial<Pick<Fechamento, 'sentido' | 'posicao' | 'largura' | 'espessura'>> & { lados?: ('frente' | 'esquerda' | 'direita')[] }) => editar(p, c => {
   const q = achar(c, id);
   // Placa da ponta direita continua na ponta quando a espessura muda.
   if (q.tipo === 'fechamento' && m.espessura !== undefined && lugarDaPlaca(q, achar(c, q.bancada) as Bancada) === 'direita') q.posicao += q.espessura - m.espessura;
@@ -162,6 +163,12 @@ export const adicionarFechamento = (p: Desenho, bancada: string) => editar(p, c 
   const usados = c.pecas.filter((q): q is Fechamento => q.tipo === 'fechamento' && q.bancada === bancada).map(f => lugarDaPlaca(f, b));
   const lugar = (['direita', 'esquerda', 'meio'] as const).find(l => !usados.includes(l)) ?? 'meio';
   c.pecas.push({ tipo: 'fechamento', id: idNovo(c), bancada, ...porPlaca(b, lugar, PADRAO.espessura), espessura: PADRAO.espessura, pedra: b.pedra, supostos: ['posicao', 'espessura'] });
+});
+
+/** Só uma por bancada. */
+export const adicionarPrateleira = (p: Desenho, bancada: string) => editar(p, c => {
+  const b = achar(c, bancada) as Bancada;
+  c.pecas.push({ tipo: 'prateleira', id: idNovo(c), bancada, ...PADRAO.prateleira, profundidade: b.profundidade, pedra: b.pedra, supostos: ['altura', 'profundidade', 'espessura'] });
 });
 
 export const mudarPedra = (p: Desenho, i: number, m: Partial<Omit<Pedra, 'supostos'>>) => editar(p, c => {

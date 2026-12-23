@@ -46,12 +46,12 @@ async function rotas(req: Request, env: Ambiente): Promise<Response> {
     return json(await ler(env.ANTHROPIC_API_KEY, PedidoLeitura.parse(await req.json())));
   }
   if (rota === 'POST /api/alterar') {
-    const { desenho, pedido } = PedidoAlteracao.parse(await req.json());
-    return json(await alterar(env.ANTHROPIC_API_KEY, desenho, pedido));
+    const { desenho, pedido, referencia } = PedidoAlteracao.parse(await req.json());
+    return json(await alterar(env.ANTHROPIC_API_KEY, desenho, pedido, referencia));
   }
   if (rota === 'POST /api/alterar-tudo') {
-    const { desenhos, pedido } = PedidoGeral.parse(await req.json());
-    return json(await alterarTudo(env.ANTHROPIC_API_KEY, desenhos, pedido));
+    const { desenhos, pedido, referencia } = PedidoGeral.parse(await req.json());
+    return json(await alterarTudo(env.ANTHROPIC_API_KEY, desenhos, pedido, referencia));
   }
   if (rota === 'GET /api/projetos') return json(await acervo().listar());
   if (rota === 'POST /api/projetos') {

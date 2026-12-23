@@ -33,7 +33,7 @@ function recuperar(): Rascunho {
 
 export function App() {
   const [dentro, setDentro] = useState<boolean | null>(null);
-  const [r, setR] = useState(recuperar), [foto, setFoto] = useState<string | null>(null);
+  const [r, setR] = useState(recuperar), [foto, setFoto] = useState<string | null>(null), [referencia, setReferencia] = useState<string | null>(null);
   const [anterior, setAnterior] = useState<Projeto | null>(null);
   const [salvo, setSalvo] = useState<Salvo>('salvando'), [tentativa, setTentativa] = useState(0);
   const fila = useRef<Promise<unknown>>(Promise.resolve()), visor = useRef<Visor | null>(null);
@@ -61,7 +61,7 @@ export function App() {
     return () => { atual = false; };
   }, [dentro, gerado, r.id, tentativa]);
 
-  const limpar = () => { setFoto(null); setAnterior(null); setR(VAZIO); };
+  const limpar = () => { setFoto(null); setReferencia(null); setAnterior(null); setR(VAZIO); };
 
   if (dentro === null) return null;
   if (!dentro) return <Entrar aoEntrar={() => setDentro(true)} />;
@@ -92,14 +92,14 @@ export function App() {
       <Alterar key={i} arrastar={i === TUDO ? () => setArrastando(true) : null} nome={total > 1 && i !== TUDO ? nomes(projeto.desenhos)[i] : ''} conferir={() => mudar({ tela: 'conferencia' })}
         valor={projeto.valor} mudarValor={valor => { setAnterior(projeto); mudar({ projeto: { ...projeto, valor } }); }}
         desfazer={anterior && (() => { mudar({ projeto: anterior }); setAnterior(null); })}
-        alterar={async pedido => {
+        alterar={async (pedido, foto) => {
           if (i === TUDO) {
-            const { resposta, desenhos } = await comSessao(api.alterarTudo(projeto.desenhos, pedido));
+            const { resposta, desenhos } = await comSessao(api.alterarTudo(projeto.desenhos, pedido, foto));
             setAnterior(projeto);
             setR(a => ({ ...a, projeto: a.projeto && { ...a.projeto, desenhos } }));
             return resposta;
           }
-          const { resposta, ...novo } = await comSessao(api.alterar(projeto.desenhos[um], pedido));
+          const { resposta, ...novo } = await comSessao(api.alterar(projeto.desenhos[um], pedido, foto));
           setAnterior(projeto);
           setR(a => ({ ...a, projeto: a.projeto && { ...a.projeto, desenhos: a.projeto.desenhos.map((d, n) => (n === um ? novo : d)) } }));
           return resposta;
@@ -109,11 +109,11 @@ export function App() {
     </div>
   );
   return (
-    <Pedido dados={r.dados} mudar={dados => mudar({ dados })} foto={foto} mudarFoto={setFoto} lendo={lendo} erro={erro} verSalvos={() => mudar({ tela: 'projetos' })}
+    <Pedido dados={r.dados} mudar={dados => mudar({ dados })} foto={foto} mudarFoto={setFoto} referencia={referencia} mudarReferencia={setReferencia} lendo={lendo} erro={erro} verSalvos={() => mudar({ tela: 'projetos' })}
       sair={async () => { try { await api.sair(); limpar(); setDentro(false); } catch (e) { setErro((e as Error).message); } }} enviar={async () => {
       setLendo(true); setErro('');
       try {
-        const { duvidas, ...lido }: Leitura = await comSessao(api.ler(foto?.split(',')[1] ?? null, r.dados.descricao, r.dados.cor));
+        const { duvidas, ...lido }: Leitura = await comSessao(api.ler(foto, referencia, r.dados.descricao, r.dados.cor));
         setAnterior(null);
         // Cada leitura ganha um link próprio: nunca troca o projeto que outro cliente já recebeu.
         mudar({ tela: 'conferencia', id: novoId(), aberto: 0, duvidas, projeto: { cliente: r.dados.cliente.trim(), valor: lerReais(r.dados.valor), ...lido } });

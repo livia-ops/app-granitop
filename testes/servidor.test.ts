@@ -57,6 +57,21 @@ describe('leitura', () => {
     expect(corpo.messages[0].content[1].text).toContain('Verde Ubatuba');
     expect(corpo.system).not.toMatch(/undefined|NaN/);
   });
+  it('a foto de referência vai avisada, na leitura e nas alterações', async () => {
+    const c = await entrar(), conteudo = (f: ReturnType<typeof ia>) => JSON.parse(f.mock.calls[0][1]!.body!).messages[0].content as { type: string; text?: string; source?: { data: string } }[];
+    const casos = [
+      ['ler', { foto: 'QUJD', referencia: 'REVG', descricao: '' }, { ...dados, duvidas: [] }],
+      ['alterar', { desenho: diogo, pedido: 'x', referencia: 'REVG' }, { ...diogo, resposta: 'Feito.' }],
+      ['alterar-tudo', { desenhos: [diogo], pedido: 'x', referencia: 'REVG' }, { mudados: [], removidos: [], ambiente: [], resposta: 'Feito.' }],
+    ] as const;
+    for (const [rota, corpo, resposta] of casos) {
+      const f = ia(resposta);
+      expect((await pedir(rota, corpo, c)).status).toBe(200);
+      const l = conteudo(f), i = l.findIndex(q => q.source?.data === 'REVG');
+      expect(l[i - 1].text).toMatch(/referência/);
+      expect(l.at(-1)!.type).toBe('text');
+    }
+  });
   it('não manda cliente nem valor para a IA', async () => {
     const f = ia({ ...diogo, resposta: 'Feito.' });
     expect((await pedir('alterar', { desenho: diogo, pedido: 'cuba à esquerda' }, await entrar())).status).toBe(200);

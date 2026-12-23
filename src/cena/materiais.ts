@@ -85,6 +85,7 @@ export function criarMateriais(p: Desenho) {
     parede: new THREE.ShadowMaterial({ opacity: 0.16, depthWrite: false }),
     cabo: M(0x7a4a26),
     junta: M(0x9aa89f, { transparent: true, opacity: 0.55 }),
+    vinco: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }),
     emenda: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.55 }),
     fogo: new THREE.MeshBasicMaterial({ map: fogo() }),
     brasa: new THREE.MeshBasicMaterial({ color: 0xff8a35 }),

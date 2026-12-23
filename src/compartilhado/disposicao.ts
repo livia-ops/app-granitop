@@ -1,4 +1,4 @@
-import type { Ambiente, Bancada, Churrasqueira, Desenho, Fechamento, Peca, Soleira, Tumulo } from './projeto';
+import type { Ambiente, Bancada, Churrasqueira, Desenho, Fechamento, Peca, Prateleira, Soleira, Tumulo } from './projeto';
 
 /** Contas de encaixe entre as peças, em cm e sem Three.js, para poderem ser testadas. */
 
@@ -16,6 +16,11 @@ export const temBancada = (p: Pick<Desenho, 'pecas'>) => p.pecas.some(q => q.tip
 export const bancadas = (p: Desenho) => p.pecas.filter((q): q is Bancada => q.tipo === 'bancada');
 
 export const fechamentos = (p: Desenho, b: Bancada) => p.pecas.filter((q): q is Fechamento => q.tipo === 'fechamento' && q.bancada === b.id);
+
+export const prateleiras = (p: Desenho, b: Bancada) => p.pecas.filter((q): q is Prateleira => q.tipo === 'prateleira' && q.bancada === b.id);
+
+/** Peças que só existem junto de uma bancada. */
+export const daBancada = (q: Peca): q is Fechamento | Prateleira => q.tipo === 'fechamento' || q.tipo === 'prateleira';
 
 /** Trecho da largura da bancada que a placa ocupa. */
 export const trechoDaPlaca = (f: Fechamento): Trecho => [f.posicao, f.posicao + (f.sentido === 'lateral' ? f.espessura : f.largura)];
@@ -98,6 +103,7 @@ export function conferir(p: Desenho): string[] {
   for (const b of bancadas(p)) {
     if (fechamentos(p, b).some(f => trechoDaPlaca(f)[1] > b.largura + FOLGA || (f.sentido === 'lateral' && f.largura > b.profundidade + FOLGA)))
       avisos.push(`Um fechamento passa do tamanho da bancada de ${b.largura} cm.`);
+    if (prateleiras(p, b).some(q => q.altura >= p.alturaBancada - b.altura)) avisos.push(`Uma prateleira está mais alta que a bancada de ${b.largura} cm.`);
     b.recortes.forEach((c, i) => {
       if (c.posicao - c.largura / 2 < 0 || c.posicao + c.largura / 2 > b.largura || c.profundidade > b.profundidade)
         avisos.push(`${nome[c.tipo]} não cabe na bancada de ${b.largura} cm.`);
