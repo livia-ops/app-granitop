@@ -90,6 +90,7 @@ export function App() {
       </span>} />
       <Enviar key={`${r.id} ${i}`} projeto={projeto} aberto={i} id={r.id} salvo={salvo} tentarSalvar={() => setTentativa(t => t + 1)} visor={visor} />
       <Alterar key={i} arrastar={i === TUDO ? () => setArrastando(true) : null} nome={total > 1 && i !== TUDO ? nomes(projeto.desenhos)[i] : ''} conferir={() => mudar({ tela: 'conferencia' })}
+        valor={projeto.valor} mudarValor={valor => { setAnterior(projeto); mudar({ projeto: { ...projeto, valor } }); }}
         desfazer={anterior && (() => { mudar({ projeto: anterior }); setAnterior(null); })}
         alterar={async pedido => {
           if (i === TUDO) {

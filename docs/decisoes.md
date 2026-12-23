@@ -9,7 +9,7 @@ Complementam o `escopo.md`. Onde divergem, vale o que está aqui.
 - **Medidas não informadas:** usam `PADRAO`, em `src/compartilhado/projeto.ts`, e entram em `supostos`.
 - **Login:** uma pessoa só, com uma senha.
 - **Foto do rascunho:** usada na leitura e descartada, nunca gravada.
-- **Alterações (novo):** depois de gerar o projeto, o app pergunta se precisa de alguma alteração e abre um campo para dizer qual. A IA recebe só o JSON e o texto, sem a foto, para gastar menos. Corrigir medidas direto na conferência não usa a IA.
+- **Alterações (novo):** depois de gerar o projeto, o app pergunta se precisa de alguma alteração e abre um campo para dizer qual. A IA recebe só o JSON e o texto, sem a foto, para gastar menos. Corrigir medidas direto na conferência e mudar o valor não usam a IA.
 - **O que as fotos reais mostraram:** entraram tanque, cuba oval e acabamento flameado. Listas de tiras (`95x17`) são corte, não peças.
 - **Projeto salvo:** gerar o 3D já salva, e cada mudança depois disso atualiza o mesmo link. Cada leitura nova ganha um link novo, para nunca trocar o projeto que outro cliente recebeu. Antes de gerar, o trabalho fica só no navegador, sem a foto.
 - **Visual:** grafite, cinzas e branco da logo, no lugar do verde. Âmbar só para medida suposta e dúvidas. A logo em `src/telas/Logo.tsx` foi redesenhada a partir de um print.

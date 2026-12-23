@@ -91,6 +91,11 @@ await p.locator('.abrir').first().click(); await p.getByText('R$ 1.800,00').wait
 if (await p.getByRole('link', { name: 'Ver link' }).getAttribute('href') !== link) throw new Error('o link mudou ao reabrir');
 await p.getByRole('button', { name: 'Corrigir medidas' }).click(); await p.getByLabel('Valor').fill('2.100'); await p.getByRole('button', { name: 'Gerar 3D' }).click();
 await p.getByRole('link', { name: 'Ver link' }).waitFor(); await anonimo.reload(); await anonimo.getByText('R$ 2.100,00').waitFor();
+await p.getByRole('button', { name: 'Mudar valor' }).click(); await p.getByLabel('Novo valor').fill('2.350,50'); await tirar('V', false);
+await p.getByRole('button', { name: 'Salvar valor' }).click(); await p.getByText('Valor: R$ 2.350,50.').waitFor(); await p.getByRole('link', { name: 'Ver link' }).waitFor(); await tirar('W', false);
+await anonimo.reload(); await anonimo.getByText('R$ 2.350,50').waitFor();
+await p.getByRole('button', { name: 'Desfazer' }).click(); await p.getByText('R$ 2.100,00').waitFor(); await p.getByRole('link', { name: 'Ver link' }).waitFor();
+await anonimo.reload(); await anonimo.getByText('R$ 2.100,00').waitFor();
 await p.getByRole('button', { name: 'Projetos' }).click(); await p.getByRole('button', { name: /Apagar/ }).first().click(); await p.waitForTimeout(500);
 await anonimo.reload(); await anonimo.getByText('não existe mais').waitFor();
 console.log('fluxo completo');
