@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { area, bancadas, bordasLivres, ladosAbertos, larguraFundo, paredesNasPontas, volumes, type Volume } from '../compartilhado/disposicao';
-import type { Bancada, Churrasqueira, Projeto, Recorte } from '../compartilhado/projeto';
+import { area, bancadas, bordasLivres, fechamentos, ladosAbertos, larguraFundo, paredesNasPontas, subtrair, trechoDaPlaca, volumes, type Volume } from '../compartilhado/disposicao';
+import type { Bancada, Churrasqueira, Desenho, Recorte } from '../compartilhado/projeto';
 import { criarMateriais, type Materiais } from './materiais';
 
 const M = 0.01; // cm para metros
@@ -8,7 +8,7 @@ const M = 0.01; // cm para metros
 export type Cota = { texto: string; de: THREE.Vector3; ate: THREE.Vector3; meio: THREE.Vector3 };
 
 /** Cota ainda em cm, no sistema da peça. */
-type CotaLocal = { profundidade?: boolean; valor: number; de: [number, number, number]; ate: [number, number, number] };
+type CotaLocal = { profundidade?: boolean; emPe?: boolean; valor: number; de: [number, number, number]; ate: [number, number, number] };
 
 /** Caixa em cm, posicionada pelo canto esquerdo, de baixo e de trás. */
 function caixa(g: THREE.Object3D, mat: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number) {
@@ -66,8 +66,8 @@ function cooktop(g: THREE.Object3D, m: Materiais, r: Recorte, topo: number, D: n
   }
 }
 
-function montarBancada(g: THREE.Group, m: Materiais, p: Projeto, b: Bancada): CotaLocal[] {
-  const { largura: L, profundidade: D, altura: E } = b, topo = p.alturaBancada;
+function montarBancada(g: THREE.Group, m: Materiais, p: Desenho, b: Bancada): CotaLocal[] {
+  const { largura: L, profundidade: D, altura: E } = b, topo = p.alturaBancada, placas = fechamentos(p, b);
   const ret = <T extends THREE.Path>(s: T, x: number, z: number, w: number, d: number) => {
     s.moveTo(x * M, -z * M); s.lineTo((x + w) * M, -z * M); s.lineTo((x + w) * M, -(z + d) * M); s.lineTo(x * M, -(z + d) * M); s.closePath();
     return s;
@@ -79,7 +79,7 @@ function montarBancada(g: THREE.Group, m: Materiais, p: Projeto, b: Bancada): Co
       ? new THREE.Path().absellipse(r.posicao * M, (-D / 2) * M, (r.largura / 2) * M, (r.profundidade / 2) * M, 0, Math.PI * 2)
       : ret(new THREE.Path(), r.posicao - r.largura / 2, (D - r.profundidade) / 2, r.largura, r.profundidade));
   }
-  const tampo = new THREE.Mesh(new THREE.ExtrudeGeometry(forma, { depth: E * M, bevelEnabled: false, curveSegments: 40 }), m.pedra);
+  const tampo = new THREE.Mesh(new THREE.ExtrudeGeometry(forma, { depth: E * M, bevelEnabled: false, curveSegments: 40 }), m.pedras[b.pedra]);
   tampo.rotation.x = -Math.PI / 2;
   tampo.position.y = (topo - E) * M;
   tampo.castShadow = tampo.receiveShadow = true;
@@ -91,17 +91,28 @@ function montarBancada(g: THREE.Group, m: Materiais, p: Projeto, b: Bancada): Co
   for (const s of p.pecas) {
     if (s.tipo === 'saia' && s.altura > E) {
       queda = Math.max(queda, s.altura);
-      const h = s.altura - E, y = topo - s.altura, e = 2;
-      if (s.lados.includes('frente')) for (const [i, f] of livres.frente) caixa(g, m.pedra, i, y, D - e, f - i, h, e);
-      if (s.lados.includes('esquerda')) for (const [i, f] of livres.esquerda) caixa(g, m.pedra, 0, y, i, e, h, f - i);
-      if (s.lados.includes('direita')) for (const [i, f] of livres.direita) caixa(g, m.pedra, L - e, y, i, e, h, f - i);
+      const h = s.altura - E, y = topo - s.altura, e = 2, mat = m.pedras[s.pedra];
+      // Onde desce uma placa até o chão, ela toma o lugar da saia.
+      const naPonta = (x: number) => placas.some(f => f.sentido === 'lateral' && Math.abs(x - (x ? f.posicao + f.espessura : f.posicao)) < 1);
+      if (s.lados.includes('frente')) for (const [i, f] of livres.frente.flatMap(t => subtrair(t, placas.map(trechoDaPlaca)))) caixa(g, mat, i, y, D - e, f - i, h, e);
+      if (s.lados.includes('esquerda') && !naPonta(0)) for (const [i, f] of livres.esquerda) caixa(g, mat, 0, y, i, e, h, f - i);
+      if (s.lados.includes('direita') && !naPonta(L)) for (const [i, f] of livres.direita) caixa(g, mat, L - e, y, i, e, h, f - i);
     }
     if (s.tipo === 'rodabanca') {
-      caixa(g, m.pedra, 0, topo, 0, L, s.altura, 2);
+      caixa(g, m.pedras[s.pedra], 0, topo, 0, L, s.altura, 2);
       if (b.posicao.parede !== 'fundo') continue; // o canto já é fechado pela peça do fundo
-      if (pontas.esquerda) caixa(g, m.pedra, 0, topo, 2, 2, s.altura, D - 2);
-      if (pontas.direita) caixa(g, m.pedra, L - 2, topo, 2, 2, s.altura, D - 2);
+      if (pontas.esquerda) caixa(g, m.pedras[s.pedra], 0, topo, 2, 2, s.altura, D - 2);
+      if (pontas.direita) caixa(g, m.pedras[s.pedra], L - 2, topo, 2, 2, s.altura, D - 2);
     }
+  }
+  // Placas que descem até o chão
+  const frontais = placas.filter(f => f.sentido === 'frontal');
+  for (const f of placas) {
+    const alto = topo - E, mat = m.pedras[f.pedra];
+    if (f.sentido === 'frontal') { caixa(g, mat, f.posicao, 0, D - f.espessura, f.largura, alto, f.espessura); continue; }
+    // A lateral para atrás da frontal, quando as duas se encontram.
+    const atras = frontais.filter(o => f.posicao < o.posicao + o.largura && f.posicao + f.espessura > o.posicao).map(o => D - o.espessura);
+    caixa(g, mat, f.posicao, 0, 0, f.espessura, alto, Math.min(f.largura, ...atras));
   }
   // Emenda com a bancada vizinha.
   const temBancadaAntes = bancadas(p).some(o => o !== b && o.posicao.parede === b.posicao.parede && Math.abs(o.posicao.distancia + o.largura - b.posicao.distancia) <= 1);
@@ -120,19 +131,23 @@ function montarBancada(g: THREE.Group, m: Materiais, p: Projeto, b: Bancada): Co
     if (livres.direita.length) cotas.push({ profundidade: true, valor: D, de: [L + 7, topo, 0], ate: [L + 7, topo, D] });
     else if (livres.esquerda.length && !bancadas(p).some(o => o.posicao.parede === b.posicao.parede && bordasLivres(p, o).direita.length)) cotas.push({ profundidade: true, valor: D, de: [-7, topo, 0], ate: [-7, topo, D] });
   }
+  if (placas.length && !p.supostos.includes('alturaBancada')) {
+    const x = livres.esquerda.length && !livres.direita.length ? -7 : L + 7;
+    cotas.push({ emPe: true, valor: topo, de: [x, 0, D + 2], ate: [x, topo, D + 2] });
+  }
   return cotas;
 }
 
-function montarChurrasqueira(g: THREE.Group, m: Materiais, p: Projeto, c: Churrasqueira): CotaLocal[] {
-  const { largura: L, profundidade: D } = c, boca = p.alturaBancada; // a bancada fica na altura da boca
+function montarChurrasqueira(g: THREE.Group, m: Materiais, p: Desenho, c: Churrasqueira): CotaLocal[] {
+  const { largura: L, profundidade: D } = c, pedra = m.pedras[c.pedra], boca = p.alturaBancada; // a bancada fica na altura da boca
   const base = 34, soleira = 4, vao = 46, verga = 7, lateral = 8;
   const y0 = boca - soleira - base, topo = y0 + c.altura, yv = boca + vao, coifa = Math.max(topo - yv - verga, 10);
   const aberto = ladosAbertos(p, c), e = aberto.esquerda ? 0 : lateral, d = aberto.direita ? 0 : lateral;
 
-  caixa(g, m.pedra, 0, y0, 0, L, base, D);
-  caixa(g, m.pedra, aberto.esquerda ? 0 : -2, boca - soleira, 0, L + (aberto.esquerda ? 0 : 2) + (aberto.direita ? 0 : 2), soleira, D + 4);
-  if (e) caixa(g, m.pedra, 0, boca, 0, e, vao, D);
-  if (d) caixa(g, m.pedra, L - d, boca, 0, d, vao, D);
+  caixa(g, pedra, 0, y0, 0, L, base, D);
+  caixa(g, pedra, aberto.esquerda ? 0 : -2, boca - soleira, 0, L + (aberto.esquerda ? 0 : 2) + (aberto.direita ? 0 : 2), soleira, D + 4);
+  if (e) caixa(g, pedra, 0, boca, 0, e, vao, D);
+  if (d) caixa(g, pedra, L - d, boca, 0, d, vao, D);
 
   // Boca acesa
   caixa(g, m.fogo, e, boca, 0, L - e - d, vao, 2).castShadow = false;
@@ -155,8 +170,8 @@ function montarChurrasqueira(g: THREE.Group, m: Materiais, p: Projeto, c: Churra
   for (const f of [0.26, 0.74]) espeto(e + util * f, boca + 24);
 
   // Verga e coifa reta, em blocos
-  caixa(g, m.pedra, -2, yv, 0, L + 4, verga, D + 3);
-  caixa(g, m.pedra, -1, yv + verga, 0, L + 2, coifa, D);
+  caixa(g, pedra, -2, yv, 0, L + 4, verga, D + 3);
+  caixa(g, pedra, -1, yv + verga, 0, L + 2, coifa, D);
   const fiadas = Math.max(Math.round(coifa / 16), 1), h = coifa / fiadas;
   for (let i = 0; i < fiadas; i++) {
     const y = yv + verga + i * h;
@@ -183,7 +198,7 @@ function traco(g: THREE.Object3D, mat: THREE.Material, a: THREE.Vector3, b: THRE
 }
 
 /** Monta a cena inteira a partir do projeto. Devolve também os pontos que precisam caber na tela. */
-export function montar(p: Projeto) {
+export function montar(p: Desenho) {
   const raiz = new THREE.Group(), m = criarMateriais(p), W = larguraFundo(p);
   const cotas: Cota[] = [], pontos: THREE.Vector3[] = [];
   const jaCotadas = new Set<string>();
@@ -199,16 +214,18 @@ export function montar(p: Projeto) {
       const chave = `${v.posicao.parede} ${c.valor}`;
       if (c.profundidade && jaCotadas.has(chave)) continue;
       if (c.profundidade) jaCotadas.add(chave);
+      if (c.emPe && jaCotadas.has('altura')) continue;
+      if (c.emPe) jaCotadas.add('altura');
       const de = g.localToWorld(new THREE.Vector3(...c.de).multiplyScalar(M)), ate = g.localToWorld(new THREE.Vector3(...c.ate).multiplyScalar(M));
       cotas.push({ texto: `${c.valor.toLocaleString('pt-BR')} cm`, de, ate, meio: de.clone().add(ate).multiplyScalar(0.5) });
       traco(raiz, m.linha, de, ate);
       // Tracinhos nas pontas, sempre para o lado da peça
-      const eixo = c.profundidade ? new THREE.Vector3(0.03, 0, 0).applyQuaternion(g.quaternion) : new THREE.Vector3(0, 0.03, 0);
+      const eixo = c.profundidade || c.emPe ? new THREE.Vector3(0.03, 0, 0).applyQuaternion(g.quaternion) : new THREE.Vector3(0, 0.03, 0);
       for (const q of [de, ate]) traco(raiz, m.linha, q.clone().sub(eixo), q.clone().add(eixo));
       pontos.push(de, ate);
     }
     const r = area(v, W), t = p.alturaBancada;
-    const [y0, y1] = v.tipo === 'bancada' ? [t - 18, t + 28] : [t - 38, t - 38 + v.altura];
+    const [y0, y1] = v.tipo === 'bancada' ? [fechamentos(p, v).length ? 0 : t - 18, t + 28] : [t - 38, t - 38 + v.altura];
     for (const x of [r.x0, r.x1]) for (const y of [y0, y1]) for (const z of [r.z0, r.z1 + (v.tipo === 'bancada' ? 0 : 16)]) pontos.push(new THREE.Vector3(x * M, y * M, z * M));
     frente = Math.max(frente, r.z1); alto = Math.max(alto, y1);
   }
@@ -220,10 +237,19 @@ export function montar(p: Projeto) {
     raiz.add(o);
   };
   const tem = (q: string) => volumes(p).some(v => v.posicao.parede === q);
-  const sobra = 2, xe = tem('esquerda') ? 0 : -sobra, xd = W * M + (tem('direita') ? 0 : sobra), ya = -1, yb = Math.max(alto * M + 0.6, 2.1), zf = frente * M + sobra;
+  const temPlaca = p.pecas.some(q => q.tipo === 'fechamento'), sobra = 2, xe = tem('esquerda') ? 0 : -sobra, xd = W * M + (tem('direita') ? 0 : sobra), ya = temPlaca ? 0 : -1, yb = Math.max(alto * M + 0.6, 2.1), zf = frente * M + sobra;
   plano(xd - xe, yb - ya, (xe + xd) / 2, (ya + yb) / 2, -0.002, 0);
   if (tem('esquerda')) plano(zf, yb - ya, -0.002, (ya + yb) / 2, zf / 2, Math.PI / 2);
   if (tem('direita')) plano(zf, yb - ya, W * M + 0.002, (ya + yb) / 2, zf / 2, -Math.PI / 2);
+
+  // Com placas até o chão, o chão também recebe sombra
+  if (temPlaca) {
+    const chao = new THREE.Mesh(new THREE.PlaneGeometry(xd - xe, zf), m.parede);
+    chao.rotation.x = -Math.PI / 2;
+    chao.position.set((xe + xd) / 2, -0.002, zf / 2);
+    chao.receiveShadow = true; chao.renderOrder = -1;
+    raiz.add(chao);
+  }
 
   return { raiz, cotas, pontos, centro: new THREE.Box3().setFromPoints(pontos).getCenter(new THREE.Vector3()) };
 }

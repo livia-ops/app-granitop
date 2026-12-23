@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
 import { Alteracao, Leitura } from '../src/compartilhado/leitura';
-import type { Projeto } from '../src/compartilhado/projeto';
+import type { Desenho, Peca } from '../src/compartilhado/projeto';
 import { ALTERAR, LER } from './instrucoes';
 
 /** Erro com mensagem pronta para mostrar a quem usa o app. */
@@ -11,11 +11,11 @@ export class ErroAmigavel extends Error {}
 type Conteudo = Anthropic.Beta.BetaContentBlockParam[];
 
 async function pedir<T extends z.ZodType>(chave: string, schema: T, system: string, effort: 'low' | 'medium', content: Conteudo): Promise<z.infer<T>> {
-  const cliente = new Anthropic({ apiKey: chave, timeout: 90_000, maxRetries: 1 });
+  const cliente = new Anthropic({ apiKey: chave, timeout: 180_000, maxRetries: 1 });
   try {
     const r = await cliente.beta.messages.parse({
       model: 'claude-sonnet-5-6',
-      max_tokens: 12_000,
+      max_tokens: 20_000,
       system,
       messages: [{ role: 'user', content }],
       output_config: { effort, format: betaZodOutputFormat(schema) },
@@ -37,17 +37,28 @@ async function pedir<T extends z.ZodType>(chave: string, schema: T, system: stri
   }
 }
 
-/** Ids previsíveis, para a tela nunca receber dois iguais. */
-const numerar = <T extends { pecas: { id: string }[] }>(p: T): T => ({ ...p, pecas: p.pecas.map((q, i) => ({ ...q, id: `p${i + 1}` })) });
-
-export async function ler(chave: string, foto: string | null, descricao: string): Promise<Leitura> {
-  const content: Conteudo = [];
-  if (foto) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: foto } });
-  content.push({ type: 'text', text: `<descricao>\n${descricao.trim() || '(sem descrição)'}\n</descricao>` });
-  return numerar(await pedir(chave, Leitura, LER, 'medium', content));
+/** Ids previsíveis e referências sempre válidas, para a tela e o 3D nunca apontarem para o que não existe. */
+export function arrumar<T extends Desenho>(d: T): T {
+  const novo = new Map<string, string>();
+  d.pecas.forEach((q, i) => { if (!novo.has(q.id)) novo.set(q.id, `p${i + 1}`); });
+  const pecas = d.pecas.map((q, i): Peca => {
+    const base = { id: `p${i + 1}`, pedra: q.pedra < d.pedras.length ? q.pedra : 0 };
+    return q.tipo === 'fechamento' ? { ...q, ...base, bancada: novo.get(q.bancada) ?? '' } : { ...q, ...base };
+  });
+  const bancadas = new Set(pecas.filter(q => q.tipo === 'bancada').map(q => q.id));
+  return { ...d, pecas: pecas.filter(q => q.tipo !== 'fechamento' || bancadas.has(q.bancada)) };
 }
 
-export async function alterar(chave: string, { cliente: _c, valor: _v, ...projeto }: Projeto, pedido: string): Promise<Alteracao> {
-  const text = `<projeto>\n${JSON.stringify(projeto)}\n</projeto>\n<alteracao>\n${pedido}\n</alteracao>`;
-  return numerar(await pedir(chave, Alteracao, ALTERAR, 'low', [{ type: 'text', text }]));
+export async function ler(chave: string, { foto, descricao, cor }: { foto: string | null; descricao: string; cor: string }): Promise<Leitura> {
+  const content: Conteudo = [];
+  if (foto) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: foto } });
+  content.push({ type: 'text', text: `<cor_do_granito>${cor.trim() || '(não informada)'}</cor_do_granito>\n<descricao>\n${descricao.trim() || '(sem descrição)'}\n</descricao>` });
+  const r = await pedir(chave, Leitura, LER, 'medium', content);
+  return { ...r, desenhos: r.desenhos.map(arrumar) };
+}
+
+/** Envia só o desenho aberto: custa menos e não mexe nos outros. */
+export async function alterar(chave: string, desenho: Desenho, pedido: string): Promise<Alteracao> {
+  const text = `<desenho>\n${JSON.stringify(desenho)}\n</desenho>\n<alteracao>\n${pedido}\n</alteracao>`;
+  return arrumar(await pedir(chave, Alteracao, ALTERAR, 'low', [{ type: 'text', text }]));
 }

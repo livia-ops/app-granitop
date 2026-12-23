@@ -13,3 +13,8 @@ Complementam o `escopo.md`. Onde divergem, vale o que está aqui.
 - **O que as fotos reais mostraram:** entraram tanque, cuba oval e acabamento flameado. Uma folha pode ter vários desenhos: a descrição diz qual fazer, e cada um vira um projeto. Listas de tiras (`95x17`) são corte, não peças.
 - **Projeto ainda não fica salvo no servidor.** Até a Etapa 3, o trabalho em andamento fica só no navegador, sem a foto.
 - **Visual:** grafite, cinzas e branco da logo, no lugar do verde. Âmbar só para medida suposta e dúvidas. A logo em `src/telas/Logo.tsx` foi redesenhada a partir de um print.
+- **Espessura padrão do granito:** 2 cm.
+- **Nome do recorte:** cuba, nunca pia.
+- **Vários desenhos na folha:** todos entram no mesmo projeto, com um valor só e um link só. A alteração vale para o desenho aberto.
+- **Cores:** campo próprio no formulário. Cada desenho pode ter mais de uma cor, e cada peça diz qual usa.
+- **Fechamento:** placa que desce do tampo até o chão, na ponta, no meio ou na frente da bancada.

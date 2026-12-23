@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { conferir, volumes } from '../compartilhado/disposicao';
+import { conferir, fechamentos, volumes } from '../compartilhado/disposicao';
 import * as ed from '../compartilhado/edicao';
-import type { Peca, Projeto, Recorte } from '../compartilhado/projeto';
+import { ACABAMENTOS, type Bancada, CORES, type Desenho, type Fechamento, type Peca, type Projeto, type Recorte } from '../compartilhado/projeto';
+import { Abas } from './Abas';
 import { Logo } from './Logo';
 import { lerCm } from '../compartilhado/valores';
 
 const NOMES = { bancada: 'Bancada', churrasqueira: 'Churrasqueira aérea', saia: 'Saia', rodabanca: 'Rodabanca' } as const;
-const RECORTES = { cuba: 'Pia', cooktop: 'Cooktop', tanque: 'Tanque' } as const;
+const RECORTES = { cuba: 'Cuba', cooktop: 'Cooktop', tanque: 'Tanque' } as const;
 const PAREDES = { fundo: 'Fundo', esquerda: 'Lateral esquerda', direita: 'Lateral direita' } as const;
+const PLACAS = { esquerda: 'Ponta esquerda', direita: 'Ponta direita', meio: 'No meio', frente: 'Na frente' } as const;
 const LADOS = { frente: 'Frente', esquerda: 'Ponta esquerda', direita: 'Ponta direita' } as const;
+const ACABAMENTO = Object.fromEntries(ACABAMENTOS.map(a => [a, a[0].toUpperCase() + a.slice(1)])) as Record<(typeof ACABAMENTOS)[number], string>;
 const chaves = <K extends string>(o: Record<K, string>) => Object.keys(o) as K[];
 
 function Medida({ nome, valor, suposto, minimo = 0.1, mudar }: { nome: string; valor: number; suposto: boolean; minimo?: number; mudar: (v: number) => void }) {
@@ -35,7 +38,7 @@ function Escolha<K extends string>({ nome, valor, opcoes, suposto, mudar }: { no
   );
 }
 
-function CartaoRecorte({ p, id, r, i, mudar }: { p: Projeto; id: string; r: Recorte; i: number; mudar: (p: Projeto) => void }) {
+function CartaoRecorte({ p, id, r, i, mudar }: { p: Desenho; id: string; r: Recorte; i: number; mudar: (p: Desenho) => void }) {
   const m = (campo: 'largura' | 'profundidade' | 'posicao', nome: string) =>
     <Medida nome={nome} valor={r[campo]} suposto={r.supostos.includes(campo)} mudar={v => mudar(ed.mudarRecorte(p, id, i, { [campo]: v }))} />;
   return (
@@ -50,7 +53,31 @@ function CartaoRecorte({ p, id, r, i, mudar }: { p: Projeto; id: string; r: Reco
   );
 }
 
-function CartaoPeca({ p, q, mudar }: { p: Projeto; q: Peca; mudar: (p: Projeto) => void }) {
+/** Só aparece quando o desenho tem mais de uma cor. */
+function Cor({ p, q, mudar }: { p: Desenho; q: Peca; mudar: (p: Desenho) => void }) {
+  if (p.pedras.length < 2) return null;
+  return <Escolha nome="Cor" valor={String(q.pedra)} opcoes={Object.fromEntries(p.pedras.map((c, i) => [i, c.nome || `Cor ${i + 1}`]))} mudar={v => mudar(ed.mudarPeca(p, q.id, { pedra: Number(v) }))} />;
+}
+
+function CartaoFechamento({ p, b, f, mudar }: { p: Desenho; b: Bancada; f: Fechamento; mudar: (p: Desenho) => void }) {
+  const lugar = ed.lugarDaPlaca(f, b);
+  const m = (campo: 'posicao' | 'largura' | 'espessura', nome: string, minimo?: number) =>
+    <Medida nome={nome} valor={f[campo]} minimo={minimo} suposto={f.supostos.includes(campo)} mudar={v => mudar(ed.mudarPeca(p, f.id, { [campo]: v }))} />;
+  return (
+    <div className="recorte">
+      <div className="medidas">
+        <Escolha nome="Fechamento" valor={lugar} opcoes={PLACAS} suposto={f.supostos.includes('posicao')}
+          mudar={v => mudar(v === lugar ? ed.mudarPeca(p, f.id, { posicao: f.posicao }) : ed.moverPlaca(p, f.id, v))} />
+        <Cor p={p} q={f} mudar={mudar} />
+        {m('largura', 'Comprimento')}{m('espessura', 'Espessura')}
+        {(lugar === 'meio' || lugar === 'frente') && m('posicao', 'Da esquerda até a placa', 0)}
+      </div>
+      <button type="button" className="leve" onClick={() => mudar(ed.remover(p, f.id))}>Tirar fechamento</button>
+    </div>
+  );
+}
+
+function CartaoPeca({ p, q, mudar }: { p: Desenho; q: Exclude<Peca, Fechamento>; mudar: (p: Desenho) => void }) {
   const m = (campo: 'largura' | 'profundidade' | 'altura', nome: string, valor: number) =>
     <Medida nome={nome} valor={valor} suposto={q.supostos.includes(campo)} mudar={v => mudar(ed.mudarMedida(p, q.id, campo, v))} />;
   const volume = q.tipo === 'bancada' || q.tipo === 'churrasqueira';
@@ -63,15 +90,17 @@ function CartaoPeca({ p, q, mudar }: { p: Projeto; q: Peca; mudar: (p: Projeto) 
         {volume && <>{m('largura', 'Largura', q.largura)}{m('profundidade', 'Profundidade', q.profundidade)}</>}
         {m('altura', q.tipo === 'bancada' ? 'Espessura' : 'Altura', q.altura)}
         {volume && <Escolha nome="Encostada em" valor={q.posicao.parede} opcoes={PAREDES} suposto={q.supostos.includes('posicao')} mudar={v => mudar(ed.mudarParede(p, q.id, v))} />}
+        <Cor p={p} q={q} mudar={mudar} />
       </div>
       {q.tipo === 'saia' && <fieldset><legend>Onde aparece</legend>{chaves(LADOS).map(l => (
-        <label key={l} className="opcao"><input type="checkbox" checked={q.lados.includes(l)} onChange={e => mudar({
-          ...p, pecas: p.pecas.map(o => (o === q ? { ...q, lados: e.target.checked ? [...q.lados, l] : q.lados.filter(x => x !== l), supostos: q.supostos.filter(s => s !== 'lados') } : o)),
-        })} />{LADOS[l]}</label>
+        <label key={l} className="opcao"><input type="checkbox" checked={q.lados.includes(l)} onChange={e =>
+          mudar(ed.mudarPeca(p, q.id, { lados: e.target.checked ? [...q.lados, l] : q.lados.filter(x => x !== l) }))} />{LADOS[l]}</label>
       ))}</fieldset>}
       {q.tipo === 'bancada' && <>
         {q.recortes.map((r, i) => <CartaoRecorte key={i} p={p} id={q.id} r={r} i={i} mudar={mudar} />)}
-        <div className="acoes">{chaves(RECORTES).map(t => <button type="button" key={t} onClick={() => mudar(ed.adicionarRecorte(p, q.id, t))}>+ {RECORTES[t]}</button>)}</div>
+        {fechamentos(p, q).map(f => <CartaoFechamento key={f.id} p={p} b={q} f={f} mudar={mudar} />)}
+        <div className="acoes">{chaves(RECORTES).map(t => <button type="button" key={t} onClick={() => mudar(ed.adicionarRecorte(p, q.id, t))}>+ {RECORTES[t]}</button>)}
+          <button type="button" onClick={() => mudar(ed.adicionarFechamento(p, q.id))}>+ Fechamento</button></div>
       </>}
       <div className="acoes">
         {fila.length > 1 && <>
@@ -84,11 +113,37 @@ function CartaoPeca({ p, q, mudar }: { p: Projeto; q: Peca; mudar: (p: Projeto) 
   );
 }
 
-type Props = { projeto: Projeto; duvidas: string[]; foto: string | null; mudar: (p: Projeto) => void; gerar: () => void; voltar: () => void };
+function Cores({ p, mudar }: { p: Desenho; mudar: (p: Desenho) => void }) {
+  return (
+    <section className="cartao">
+      <h2>Cor do granito</h2>
+      {p.pedras.map((c, i) => (
+        <div key={i} className={i ? 'recorte' : undefined}>
+          <div className="medidas">
+            <label className={c.supostos.includes('nome') ? 'medida suposta' : 'medida'}>{p.pedras.length > 1 ? `Cor ${i + 1}` : 'Cor'}
+              <input value={c.nome} list="cores" maxLength={60} onChange={e => mudar(ed.mudarPedra(p, i, { nome: e.target.value }))} />
+              {c.supostos.includes('nome') && <button type="button" className="marca" onClick={() => mudar(ed.mudarPedra(p, i, { nome: c.nome }))} aria-label="A cor está certa">suposto</button>}</label>
+            <Escolha nome="Acabamento" valor={c.acabamento} opcoes={ACABAMENTO} suposto={c.supostos.includes('acabamento')} mudar={acabamento => mudar(ed.mudarPedra(p, i, { acabamento }))} />
+          </div>
+          {p.pedras.length > 1 && <button type="button" className="leve" onClick={() => mudar(ed.removerPedra(p, i))}>Tirar esta cor</button>}
+        </div>
+      ))}
+      <datalist id="cores">{CORES.map(c => <option key={c} value={c} />)}</datalist>
+      {p.pedras.length > 1 && <p>Escolha em cada peça abaixo qual cor ela usa.</p>}
+      {p.pedras.length < 5 && <div className="acoes"><button type="button" onClick={() => mudar(ed.adicionarPedra(p))}>+ Outra cor</button></div>}
+    </section>
+  );
+}
 
-export function Conferencia({ projeto: p, duvidas, foto, mudar, gerar, voltar }: Props) {
-  const avisos = conferir(p), sup = (c: string) => p.supostos.includes(c);
-  const geral = (m: Partial<Projeto>) => mudar({ ...p, ...m, supostos: p.supostos.filter(s => !(s in m)) });
+type Props = {
+  projeto: Projeto; aberto: number; abrir: (i: number) => void; duvidas: string[]; foto: string | null;
+  mudar: (p: Projeto) => void; gerar: () => void; voltar: () => void;
+};
+
+export function Conferencia({ projeto, aberto, abrir, duvidas, foto, mudar: mudarProjeto, gerar, voltar }: Props) {
+  const { desenhos } = projeto, p = desenhos[aberto], varios = desenhos.length > 1;
+  const mudar = (d: Desenho) => mudarProjeto({ ...projeto, desenhos: desenhos.map((o, n) => (n === aberto ? d : o)) });
+  const avisos = desenhos.flatMap(d => conferir(d).map(a => (varios ? `${d.nome}: ${a}` : a)));
   const ordem = [...volumes(p)].sort((a, b) => chaves(PAREDES).indexOf(a.posicao.parede) - chaves(PAREDES).indexOf(b.posicao.parede) || a.posicao.distancia - b.posicao.distancia);
   const outras = p.pecas.filter(q => q.tipo === 'saia' || q.tipo === 'rodabanca');
   return (
@@ -97,19 +152,27 @@ export function Conferencia({ projeto: p, duvidas, foto, mudar, gerar, voltar }:
       <h1>Confira antes de gerar</h1>
       {foto && <details><summary>Ver o rascunho</summary><img src={foto} alt="Rascunho enviado" /></details>}
       {duvidas.length > 0 && <section className="aviso"><h2>Dúvidas da leitura</h2><ul>{duvidas.map(d => <li key={d}>{d}</li>)}</ul></section>}
-      {ed.temSuposto(p) && <p className="explica"><span className="marca">suposto</span> é medida padrão que ninguém informou. Corrija, ou toque na marca se estiver certa. Medida suposta não aparece como cota no 3D.
-        <button type="button" className="leve" onClick={() => mudar(ed.confirmarTudo(p))}>Está tudo certo</button></p>}
-      <section className="cartao">
-        <h2>Pedra</h2>
-        <div className="medidas">
-          <label className={sup('pedra') ? 'medida suposta' : 'medida'}>Nome<input value={p.pedra} maxLength={60} onChange={e => geral({ pedra: e.target.value })} />
-            {sup('pedra') && <button type="button" className="marca" onClick={() => geral({ pedra: p.pedra })} aria-label="Pedra está certa">suposto</button>}</label>
-          <Escolha nome="Acabamento" valor={p.acabamento} opcoes={{ polido: 'Polido', escovado: 'Escovado', levigado: 'Levigado', flameado: 'Flameado' }} suposto={sup('acabamento')} mudar={acabamento => geral({ acabamento })} />
-          <Medida nome="Altura da bancada" valor={p.alturaBancada} suposto={sup('alturaBancada')} mudar={alturaBancada => geral({ alturaBancada })} />
-        </div>
-      </section>
-      {[...ordem, ...outras].map(q => <CartaoPeca key={q.id} p={p} q={q} mudar={mudar} />)}
-      <div className="acoes">{chaves(NOMES).filter(t => !(t === 'saia' || t === 'rodabanca') || !outras.some(o => o.tipo === t)).map(t => <button type="button" key={t} onClick={() => mudar(ed.adicionar(p, t))}>+ {NOMES[t]}</button>)}</div>
+      {varios && <p className="explica">A folha tem {desenhos.length} desenhos. Confira um por um:</p>}
+      <Abas projeto={projeto} aberto={aberto} abrir={abrir} />
+      <div key={aberto}>
+        {ed.temSuposto(p) && <p className="explica"><span className="marca">suposto</span> é medida padrão que ninguém informou. Corrija, ou toque na marca se estiver certa. Medida suposta não aparece como cota no 3D.
+          <button type="button" className="leve" onClick={() => mudar(ed.confirmarTudo(p))}>Está tudo certo</button></p>}
+        <section className="cartao">
+          <h2>Desenho</h2>
+          <div className="medidas">
+            <label className="medida">Nome<input value={p.nome} maxLength={40} onChange={e => mudar({ ...p, nome: e.target.value })} /></label>
+            <Medida nome="Altura da bancada" valor={p.alturaBancada} suposto={p.supostos.includes('alturaBancada')} mudar={alturaBancada => mudar({ ...p, alturaBancada, supostos: p.supostos.filter(s => s !== 'alturaBancada') })} />
+          </div>
+          {varios && <button type="button" className="leve" onClick={() => {
+            if (!confirm(`Tirar "${p.nome}" do projeto?`)) return;
+            mudarProjeto({ ...projeto, desenhos: desenhos.filter(d => d !== p) });
+            abrir(0);
+          }}>Tirar este desenho</button>}
+        </section>
+        <Cores p={p} mudar={mudar} />
+        {[...ordem, ...outras].map(q => <CartaoPeca key={q.id} p={p} q={q} mudar={mudar} />)}
+        <div className="acoes">{chaves(NOMES).filter(t => !(t === 'saia' || t === 'rodabanca') || !outras.some(o => o.tipo === t)).map(t => <button type="button" key={t} onClick={() => mudar(ed.adicionar(p, t))}>+ {NOMES[t]}</button>)}</div>
+      </div>
       {avisos.length > 0 && <section className="aviso" role="alert"><h2>Confira as medidas</h2><ul>{avisos.map(a => <li key={a}>{a}</li>)}</ul></section>}
       <div className="rodape"><button type="button" onClick={voltar}>Voltar</button><button type="button" className="principal" onClick={gerar}>Gerar 3D</button></div>
     </main>

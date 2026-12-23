@@ -1,5 +1,5 @@
 import type { Alteracao, Leitura } from '../compartilhado/leitura';
-import type { Projeto } from '../compartilhado/projeto';
+import type { Desenho } from '../compartilhado/projeto';
 
 export class SemSessao extends Error {}
 
@@ -18,8 +18,8 @@ export const api = {
   sessao: () => chamar('sessao'),
   entrar: (senha: string) => chamar('entrar', { senha }),
   sair: () => chamar('sair', {}),
-  ler: (foto: string | null, descricao: string) => chamar<Leitura>('ler', { foto, descricao }),
-  alterar: (projeto: Projeto, pedido: string) => chamar<Alteracao>('alterar', { projeto, pedido }),
+  ler: (foto: string | null, descricao: string, cor: string) => chamar<Leitura>('ler', { foto, descricao, cor }),
+  alterar: (desenho: Desenho, pedido: string) => chamar<Alteracao>('alterar', { desenho, pedido }),
 };
 
 /** Reduz a foto no aparelho: envia mais rápido e custa menos. Devolve um JPEG em data URL. */

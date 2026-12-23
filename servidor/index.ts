@@ -30,12 +30,11 @@ async function rotas(req: Request, env: Ambiente): Promise<Response> {
   if (!(await sessaoValida(req, env.SENHA))) return json({ erro: 'Entre com a senha.' }, 401);
   if (rota === 'GET /api/sessao') return json({ ok: true });
   if (rota === 'POST /api/ler') {
-    const { foto, descricao } = PedidoLeitura.parse(await req.json());
-    return json(await ler(env.ANTHROPIC_API_KEY, foto, descricao));
+    return json(await ler(env.ANTHROPIC_API_KEY, PedidoLeitura.parse(await req.json())));
   }
   if (rota === 'POST /api/alterar') {
-    const { projeto, pedido } = PedidoAlteracao.parse(await req.json());
-    return json(await alterar(env.ANTHROPIC_API_KEY, projeto, pedido));
+    const { desenho, pedido } = PedidoAlteracao.parse(await req.json());
+    return json(await alterar(env.ANTHROPIC_API_KEY, desenho, pedido));
   }
   return json({ erro: 'Não encontrado.' }, 404);
 }

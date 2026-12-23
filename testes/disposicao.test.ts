@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { bancadas, bordasLivres, conferir, ladosAbertos, larguraFundo } from '../src/compartilhado/disposicao';
 import { diogo, saoGabriel, testeEmL } from '../src/compartilhado/exemplos';
-import { type Churrasqueira, Projeto } from '../src/compartilhado/projeto';
+import { type Churrasqueira, Desenho } from '../src/compartilhado/projeto';
 
-const copia = (p: Projeto): Projeto => structuredClone(p);
+const copia = (p: Desenho): Desenho => structuredClone(p);
 
 describe('exemplos', () => {
   it.each([['Diogo', diogo], ['São Gabriel', saoGabriel], ['L', testeEmL]])('%s segue o schema e não tem avisos', (_, p) => {
-    expect(Projeto.parse(p)).toEqual(p);
+    expect(Desenho.parse(p)).toEqual(p);
     expect(conferir(p)).toEqual([]);
   });
 
@@ -52,6 +52,11 @@ describe('bordas livres', () => {
 });
 
 describe('avisos', () => {
+  it('fechamento fora da bancada', () => {
+    const p = copia(testeEmL);
+    for (const q of p.pecas) if (q.id === 'pe-fundo' && q.tipo === 'fechamento') q.posicao = 210;
+    expect(conferir(p)).toEqual(['Um fechamento passa do tamanho da bancada de 200 cm.']);
+  });
   it('cuba perto do calor', () => {
     const p = copia(diogo);
     bancadas(p)[1].recortes = [];

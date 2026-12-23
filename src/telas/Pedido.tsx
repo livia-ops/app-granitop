@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { CORES } from '../compartilhado/projeto';
 import { lerReais, reais } from '../compartilhado/valores';
 import { reduzirFoto } from './api';
 import { Logo } from './Logo';
 
-export type DadosPedido = { cliente: string; valor: string; descricao: string };
+export type DadosPedido = { cliente: string; valor: string; cor: string; descricao: string };
 
 type Props = {
   dados: DadosPedido; mudar: (d: DadosPedido) => void;
@@ -35,9 +36,14 @@ export function Pedido({ dados, mudar, foto, mudarFoto, lendo, erro, enviar }: P
           </label>
           {erroFoto && <p className="erro" role="alert">{erroFoto}</p>}
         </div>
+        <label>Cor do granito
+          <input autoComplete="off" list="cores" maxLength={120} {...campo('cor')} placeholder="Preto São Gabriel" />
+          <small>Se forem duas cores, escreva as duas e diga embaixo onde vai cada uma.</small>
+        </label>
+        <datalist id="cores">{CORES.map(c => <option key={c} value={c} />)}</datalist>
         <label>O que está desenhado
-          <textarea rows={5} maxLength={3000} {...campo('descricao')} placeholder="Bancada reta de 270 x 60 em São Gabriel polido. Cooktop no trecho de 92 e pia no de 128." />
-          <small>Diga a pedra, o acabamento e onde ficam a pia e o cooktop. Se a folha tiver vários desenhos, diga qual é.</small>
+          <textarea rows={5} maxLength={3000} {...campo('descricao')} placeholder="Bancada reta de 270 x 60, polida. Cooktop no trecho de 92, cuba no de 128 e fechamento até o chão na ponta direita." />
+          <small>Diga o acabamento e onde ficam a cuba, o cooktop e os fechamentos. A folha pode ter vários desenhos: todos entram, a não ser que você peça só alguns.</small>
         </label>
         <div className="dupla">
           <label>Cliente<input autoComplete="off" maxLength={80} {...campo('cliente')} /></label>

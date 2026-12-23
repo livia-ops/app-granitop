@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import type { Projeto } from '../compartilhado/projeto';
+import type { Desenho } from '../compartilhado/projeto';
 import { montar } from './montar';
 
 const limitar = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -23,7 +23,7 @@ function etiqueta(texto: string) {
 }
 
 /** Abre o projeto em 3D dentro de `caixa`. Devolve a função que desmonta tudo. */
-export function abrirVisor(caixa: HTMLElement, projeto: Projeto) {
+export function abrirVisor(caixa: HTMLElement, desenho: Desenho) {
   const R = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   R.setPixelRatio(Math.min(devicePixelRatio, 2));
   R.shadowMap.enabled = true;
@@ -35,7 +35,7 @@ export function abrirVisor(caixa: HTMLElement, projeto: Projeto) {
   cena.environment = ambiente.texture;
   cena.environmentIntensity = 0.3;
 
-  const { raiz, cotas, pontos, centro } = montar(projeto);
+  const { raiz, cotas, pontos, centro } = montar(desenho);
   cena.add(raiz, new THREE.HemisphereLight(0xffffff, 0x707070, 1.05));
   const sol = new THREE.DirectionalLight(0xffffff, 1.45);
   sol.position.copy(centro).add(new THREE.Vector3(1.2, 3, 3));

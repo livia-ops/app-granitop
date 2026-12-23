@@ -1,21 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { abrirVisor } from '../cena/visor';
 import { volumes } from '../compartilhado/disposicao';
-import type { Projeto } from '../compartilhado/projeto';
+import type { Desenho, Projeto } from '../compartilhado/projeto';
+import { Abas } from './Abas';
 import { Logo } from './Logo';
 import { reais } from '../compartilhado/valores';
 
-function resumo(p: Projeto) {
+function resumo(p: Desenho) {
   const nomes = [
     volumes(p).some(v => v.tipo === 'churrasqueira') && 'churrasqueira aérea',
     'bancada',
-    ...['cuba', 'cooktop', 'tanque'].map(t => volumes(p).some(v => v.tipo === 'bancada' && v.recortes.some(r => r.tipo === t)) && (t === 'cuba' ? 'pia' : t)),
+    ...['cuba', 'cooktop', 'tanque'].map(t => volumes(p).some(v => v.tipo === 'bancada' && v.recortes.some(r => r.tipo === t)) && t),
+    p.pecas.some(q => q.tipo === 'fechamento') && 'fechamento',
   ].filter(Boolean) as string[];
-  const lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0];
-  return `${lista[0].toUpperCase()}${lista.slice(1)} em ${p.pedra} ${p.acabamento}`;
+  const juntar = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} e ${n.at(-1)}` : n[0]);
+  const lista = juntar(nomes), pedras = p.pedras.filter((_, i) => p.pecas.some(q => q.pedra === i));
+  return `${lista[0].toUpperCase()}${lista.slice(1)} em ${juntar(pedras.map(q => `${q.nome} ${q.acabamento}`))}`;
 }
 
-export function VerProjeto({ projeto }: { projeto: Projeto }) {
+export function VerProjeto({ projeto, aberto, abrir }: { projeto: Projeto; aberto: number; abrir: (i: number) => void }) {
+  const desenho = projeto.desenhos[aberto];
   const caixa = useRef<HTMLDivElement>(null);
   const [erro, setErro] = useState(false);
 
@@ -24,10 +28,10 @@ export function VerProjeto({ projeto }: { projeto: Projeto }) {
     // As cotas são desenhadas como imagem, então a fonte precisa estar pronta antes.
     document.fonts.load('600 48px Montserrat').catch(() => {}).then(() => {
       if (saiu || !caixa.current) return;
-      try { fechar = abrirVisor(caixa.current, projeto); } catch (e) { console.error(e); setErro(true); }
+      try { fechar = abrirVisor(caixa.current, desenho); } catch (e) { console.error(e); setErro(true); }
     });
     return () => { saiu = true; fechar?.(); };
-  }, [projeto]);
+  }, [desenho]);
 
   return (
     <>
@@ -36,11 +40,12 @@ export function VerProjeto({ projeto }: { projeto: Projeto }) {
         <div className="ficha">
           <div>
             <h1>{projeto.cliente ? `Projeto de ${projeto.cliente}` : 'Projeto em 3D'}</h1>
-            <p>{resumo(projeto)}</p>
+            <p>{resumo(desenho)}</p>
           </div>
           <div className="valor"><small>Valor do orçamento</small>{projeto.valor === null ? 'A confirmar' : reais(projeto.valor)}</div>
         </div>
       </header>
+      <Abas projeto={projeto} aberto={aberto} abrir={abrir} />
       <div className="visor" ref={caixa} tabIndex={0} role="img" aria-label="Modelo 3D do projeto. Use as setas para girar.">
         {erro && <p className="erro">Não foi possível abrir o 3D neste navegador.</p>}
       </div>

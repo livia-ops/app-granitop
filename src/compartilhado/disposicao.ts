@@ -1,4 +1,4 @@
-import type { Bancada, Churrasqueira, Projeto } from './projeto';
+import type { Bancada, Churrasqueira, Desenho, Fechamento } from './projeto';
 
 /** Contas de encaixe entre as peças, em cm e sem Three.js, para poderem ser testadas. */
 
@@ -8,11 +8,16 @@ export type Trecho = [number, number];
 
 const FOLGA = 1;
 
-export const volumes = (p: Projeto) => p.pecas.filter((q): q is Volume => q.tipo === 'bancada' || q.tipo === 'churrasqueira');
-export const bancadas = (p: Projeto) => p.pecas.filter((q): q is Bancada => q.tipo === 'bancada');
+export const volumes = (p: Desenho) => p.pecas.filter((q): q is Volume => q.tipo === 'bancada' || q.tipo === 'churrasqueira');
+export const bancadas = (p: Desenho) => p.pecas.filter((q): q is Bancada => q.tipo === 'bancada');
+
+export const fechamentos = (p: Desenho, b: Bancada) => p.pecas.filter((q): q is Fechamento => q.tipo === 'fechamento' && q.bancada === b.id);
+
+/** Trecho da largura da bancada que a placa ocupa. */
+export const trechoDaPlaca = (f: Fechamento): Trecho => [f.posicao, f.posicao + (f.sentido === 'lateral' ? f.espessura : f.largura)];
 
 /** Largura da parede do fundo: é nela que a parede da direita encosta. */
-export function larguraFundo(p: Projeto) {
+export function larguraFundo(p: Desenho) {
   const fins = volumes(p).map(v => (v.posicao.parede === 'fundo' ? v.posicao.distancia + v.largura : v.profundidade));
   return Math.max(...fins);
 }
@@ -33,7 +38,7 @@ export function paraLocal(v: Volume, r: Ret, W: number): Ret {
   return { x0: r.z0 - a, x1: r.z1 - a, z0: W - r.x1, z1: W - r.x0 };
 }
 
-function subtrair(base: Trecho, cobertos: Trecho[]): Trecho[] {
+export function subtrair(base: Trecho, cobertos: Trecho[]): Trecho[] {
   let livres: Trecho[] = [base];
   for (const [a, b] of cobertos)
     livres = livres.flatMap(([i, f]): Trecho[] => (b <= i || a >= f ? [[i, f]] : [[i, Math.max(i, a)], [Math.min(f, b), f]]));
@@ -42,13 +47,13 @@ function subtrair(base: Trecho, cobertos: Trecho[]): Trecho[] {
 
 const perto = (a: number, b: number) => Math.abs(a - b) <= FOLGA;
 
-function vizinhas(p: Projeto, v: Volume) {
+function vizinhas(p: Desenho, v: Volume) {
   const W = larguraFundo(p);
   return volumes(p).filter(o => o !== v).map(peca => ({ peca, r: paraLocal(v, area(peca, W), W) }));
 }
 
 /** Partes de cada borda da peça que não encostam em outra peça nem numa parede lateral. */
-export function bordasLivres(p: Projeto, v: Volume) {
+export function bordasLivres(p: Desenho, v: Volume) {
   const W = larguraFundo(p), viz = vizinhas(p, v), L = v.largura, D = v.profundidade;
   const lado = (toca: (r: Ret) => boolean) => viz.filter(o => toca(o.r)).map((o): Trecho => [o.r.z0, o.r.z1]);
   const encosta = paredesNasPontas(p, v, W);
@@ -60,7 +65,7 @@ export function bordasLivres(p: Projeto, v: Volume) {
 }
 
 /** Só há parede lateral no projeto quando alguma peça encosta nela. */
-export function paredesNasPontas(p: Projeto, v: Volume, W = larguraFundo(p)) {
+export function paredesNasPontas(p: Desenho, v: Volume, W = larguraFundo(p)) {
   const tem = (q: 'esquerda' | 'direita') => volumes(p).some(o => o.posicao.parede === q);
   const { parede, distancia } = v.posicao, fim = distancia + v.largura;
   if (parede === 'fundo') return { esquerda: tem('esquerda') && perto(distancia, 0), direita: tem('direita') && perto(fim, W) };
@@ -69,7 +74,7 @@ export function paredesNasPontas(p: Projeto, v: Volume, W = larguraFundo(p)) {
 }
 
 /** A churrasqueira não tem parede do lado que encosta na bancada. */
-export function ladosAbertos(p: Projeto, c: Churrasqueira) {
+export function ladosAbertos(p: Desenho, c: Churrasqueira) {
   const viz = vizinhas(p, c).filter(o => o.peca.tipo === 'bancada' && o.r.z0 < c.profundidade && o.r.z1 > 0);
   return { esquerda: viz.some(o => perto(o.r.x1, 0)), direita: viz.some(o => perto(o.r.x0, c.largura)) };
 }
@@ -78,7 +83,7 @@ const nome = { cuba: 'A cuba', cooktop: 'O cooktop', tanque: 'O tanque' } as con
 const DISTANCIA_DO_CALOR = 40;
 
 /** Problemas de medida que o 3D mostraria errado. */
-export function conferir(p: Projeto): string[] {
+export function conferir(p: Desenho): string[] {
   const avisos: string[] = [], W = larguraFundo(p), todos = volumes(p);
   todos.forEach((a, i) => todos.slice(i + 1).forEach(b => {
     const r = area(a, W), s = area(b, W);
@@ -86,6 +91,8 @@ export function conferir(p: Projeto): string[] {
       avisos.push(`Duas peças ocupam o mesmo lugar: ${a.tipo} de ${a.largura} cm e ${b.tipo} de ${b.largura} cm.`);
   }));
   for (const b of bancadas(p)) {
+    if (fechamentos(p, b).some(f => trechoDaPlaca(f)[1] > b.largura + FOLGA || (f.sentido === 'lateral' && f.largura > b.profundidade + FOLGA)))
+      avisos.push(`Um fechamento passa do tamanho da bancada de ${b.largura} cm.`);
     b.recortes.forEach((c, i) => {
       if (c.posicao - c.largura / 2 < 0 || c.posicao + c.largura / 2 > b.largura || c.profundidade > b.profundidade)
         avisos.push(`${nome[c.tipo]} não cabe na bancada de ${b.largura} cm.`);

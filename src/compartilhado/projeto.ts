@@ -7,6 +7,14 @@ const id = z.string().min(1);
 /** Nomes dos campos que ninguém informou e que receberam um valor padrão. */
 const supostos = z.array(z.string());
 
+export const ACABAMENTOS = ['polido', 'escovado', 'levigado', 'flameado'] as const;
+
+/** Uma cor de granito. O desenho pode ter mais de uma, e cada peça diz qual usa. */
+export const Pedra = z.object({ nome: z.string(), acabamento: z.enum(ACABAMENTOS), supostos });
+
+/** Posição da cor na lista "pedras" do desenho, a partir de 0. */
+const pedra = z.number().int().min(0).max(9);
+
 export const Recorte = z.object({
   tipo: z.enum(['cuba', 'cooktop', 'tanque']),
   /** Cubas de lavatório costumam ser ovais. */
@@ -36,6 +44,7 @@ export const Bancada = z.object({
   altura: cm,
   posicao: Posicao,
   recortes: z.array(Recorte),
+  pedra,
   supostos,
 });
 
@@ -47,6 +56,7 @@ export const Churrasqueira = z.object({
   /** Da base suspensa até o topo da coifa. */
   altura: cm,
   posicao: Posicao,
+  pedra,
   supostos,
 });
 
@@ -57,6 +67,7 @@ export const Saia = z.object({
   /** Altura vista de frente, já com a espessura do tampo. */
   altura: cm,
   lados: z.array(z.enum(['frente', 'esquerda', 'direita'])),
+  pedra,
   supostos,
 });
 
@@ -65,23 +76,51 @@ export const Rodabanca = z.object({
   tipo: z.literal('rodabanca'),
   id,
   altura: cm,
+  pedra,
   supostos,
 });
 
-export const Peca = z.discriminatedUnion('tipo', [Bancada, Churrasqueira, Saia, Rodabanca]);
+/** Placa em pé que desce do tampo de uma bancada até o chão. */
+export const Fechamento = z.object({
+  tipo: z.literal('fechamento'),
+  id,
+  /** id da bancada que ela fecha. */
+  bancada: id,
+  /** lateral: da parede para a frente, como um pé. frontal: paralela à parede, na borda da frente. */
+  sentido: z.enum(['lateral', 'frontal']),
+  /** Do lado esquerdo da bancada até o começo da placa. */
+  posicao: z.number().min(0).max(1000),
+  /** Comprimento da placa: na lateral, da parede para a frente; na frontal, ao longo da bancada. */
+  largura: cm,
+  espessura: cm,
+  pedra,
+  supostos,
+});
 
-export const Projeto = z.object({
-  cliente: z.string(),
-  /** Em reais, digitado pela marmoraria. Nulo aparece como "A confirmar". */
-  valor: z.number().nonnegative().nullable(),
-  pedra: z.string(),
-  acabamento: z.enum(['polido', 'escovado', 'levigado', 'flameado']),
+export const Peca = z.discriminatedUnion('tipo', [Bancada, Churrasqueira, Saia, Rodabanca, Fechamento]);
+
+/** Um dos desenhos da folha: um ambiente, com as suas peças. */
+export const Desenho = z.object({
+  /** Curto, como "Cozinha" ou "Tanque 200 × 60". */
+  nome: z.string(),
+  pedras: z.array(Pedra).min(1),
   /** Do chão até o topo da bancada. */
   alturaBancada: cm,
   pecas: z.array(Peca).min(1),
   supostos,
 });
 
+/** O pedido de um cliente: um valor só, com um ou mais desenhos. */
+export const Projeto = z.object({
+  cliente: z.string(),
+  /** Em reais, digitado pela marmoraria. Nulo aparece como "A confirmar". */
+  valor: z.number().nonnegative().nullable(),
+  desenhos: z.array(Desenho).min(1),
+});
+
+export type Pedra = z.infer<typeof Pedra>;
+export type Desenho = z.infer<typeof Desenho>;
+export type Fechamento = z.infer<typeof Fechamento>;
 export type Projeto = z.infer<typeof Projeto>;
 export type Peca = z.infer<typeof Peca>;
 export type Bancada = z.infer<typeof Bancada>;
@@ -92,7 +131,7 @@ export type Recorte = z.infer<typeof Recorte>;
 export const PADRAO = {
   alturaBancada: 90,
   profundidade: 60,
-  espessura: 3,
+  espessura: 2,
   saia: 8,
   rodabanca: 10,
   cuba: { largura: 46, profundidade: 34 },
@@ -100,3 +139,6 @@ export const PADRAO = {
   tanque: { largura: 55, profundidade: 45 },
   churrasqueira: { largura: 64, profundidade: 60, altura: 153 },
 } as const;
+
+/** Sugestões do campo "Cor do granito". Qualquer outro nome também é aceito. */
+export const CORES = ['Preto São Gabriel', 'Preto Absoluto', 'Verde Ubatuba', 'Branco Itaúnas', 'Branco Siena', 'Branco Dallas', 'Cinza Andorinha', 'Cinza Corumbá', 'Amarelo Ornamental', 'Café Imperial', 'Marrom Tabaco', 'Vermelho Brasília'];

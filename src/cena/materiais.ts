@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Projeto } from '../compartilhado/projeto';
+import type { Desenho } from '../compartilhado/projeto';
 
 /** Cor de fundo, manchas, e tamanho dos grãos de cada pedra. */
 type Pedra = { nomes: string[]; base: string; graos: string[]; tamanho: number };
@@ -12,6 +12,7 @@ const PEDRAS: Pedra[] = [
   { nomes: ['cinza', 'andorinha', 'corumba'], base: '#9a9b9a', graos: ['#7a7c7c', '#b9bab8', '#4e5051', '#8b8c8b'], tamanho: 5 },
   { nomes: ['amarelo', 'ornamental', 'icarai', 'bege'], base: '#c7a87a', graos: ['#b08d5c', '#dcc49c', '#7b5f41', '#c19d6a'], tamanho: 5 },
   { nomes: ['marrom', 'cafe', 'tabaco'], base: '#4a3329', graos: ['#33221b', '#664a3c', '#241712', '#553b2f'], tamanho: 5 },
+  { nomes: ['vermelho', 'bordo', 'bordeaux'], base: '#6b2f2a', graos: ['#4a1f1c', '#8a463d', '#2f1412', '#7a3a33'], tamanho: 5 },
 ];
 const NEUTRA: Pedra = { nomes: [], base: '#8d918e', graos: ['#7a7e7b', '#a3a7a4', '#6b6f6c', '#949895'], tamanho: 4 };
 
@@ -69,11 +70,11 @@ const fogo = () => tela(64, 128, g => {
   g.fillStyle = d; g.fillRect(0, 0, 64, 128);
 });
 
-export function criarMateriais(p: Projeto) {
+export function criarMateriais(p: Desenho) {
   const M = (color: number, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
-  const aspereza = { polido: 0.22, escovado: 0.55, levigado: 0.8, flameado: 0.95 }[p.acabamento];
+  const aspereza = { polido: 0.22, escovado: 0.55, levigado: 0.8, flameado: 0.95 };
   return {
-    pedra: M(0xffffff, { map: texturaPedra(acharPedra(p.pedra), p.acabamento === 'escovado'), roughness: aspereza }),
+    pedras: p.pedras.map(q => M(0xffffff, { map: texturaPedra(acharPedra(q.nome), q.acabamento === 'escovado'), roughness: aspereza[q.acabamento] })),
     inox: M(0xc3c9cc, { metalness: 0.75, roughness: 0.32 }),
     louca: M(0xf4f4f1, { roughness: 0.25, side: THREE.DoubleSide }),
     preto: M(0x0c0d0d),
