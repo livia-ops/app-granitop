@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { lerReais, reais } from '../compartilhado/valores';
 import { reduzirFoto } from './api';
+import { Logo } from './Logo';
 
 export type DadosPedido = { cliente: string; valor: string; descricao: string };
 
@@ -16,11 +17,13 @@ export function Pedido({ dados, mudar, foto, mudarFoto, lendo, erro, enviar }: P
   const valor = lerReais(dados.valor);
   return (
     <main className="folha">
+      <Logo />
       <h1>Novo projeto</h1>
       <form onSubmit={e => { e.preventDefault(); enviar(); }}>
         <div className="foto">
           {foto && <img src={foto} alt="Rascunho escolhido" />}
           <label className="botao">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
             {foto ? 'Trocar foto' : 'Foto do rascunho'}
             <input type="file" accept="image/*" disabled={lendo} onChange={async e => {
               const f = e.target.files?.[0];

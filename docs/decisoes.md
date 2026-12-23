@@ -12,3 +12,4 @@ Complementam o `escopo.md`. Onde divergem, vale o que está aqui.
 - **Alterações (novo):** depois de gerar o projeto, o app pergunta se precisa de alguma alteração e abre um campo para dizer qual. A IA recebe só o JSON e o texto, sem a foto, para gastar menos. Corrigir medidas direto na conferência não usa a IA.
 - **O que as fotos reais mostraram:** entraram tanque, cuba oval e acabamento flameado. Uma folha pode ter vários desenhos: a descrição diz qual fazer, e cada um vira um projeto. Listas de tiras (`95x17`) são corte, não peças.
 - **Projeto ainda não fica salvo no servidor.** Até a Etapa 3, o trabalho em andamento fica só no navegador, sem a foto.
+- **Visual:** grafite, cinzas e branco da logo, no lugar do verde. Âmbar só para medida suposta e dúvidas. A logo em `src/telas/Logo.tsx` foi redesenhada a partir de um print.

@@ -38,8 +38,8 @@ function cuba(g: THREE.Object3D, m: Materiais, r: Recorte, topo: number, D: numb
   const { largura: w, profundidade: d } = r, x = r.posicao - w / 2, z = (D - d) / 2, fundo = r.tipo === 'tanque' ? 30 : 18;
   if (r.formato === 'oval') {
     const bojo = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), m.louca);
-    bojo.scale.set((w / 2) * M, fundo * M, (d / 2) * M);
-    bojo.position.set(r.posicao * M, (topo - 0.3) * M, (D / 2) * M);
+    bojo.scale.set((w / 2 + 0.4) * M, (fundo - 2) * M, (d / 2 + 0.4) * M); // embutida por baixo da pedra
+    bojo.position.set(r.posicao * M, (topo - 2) * M, (D / 2) * M);
     bojo.receiveShadow = true;
     g.add(bojo);
   } else {
@@ -118,7 +118,7 @@ function montarBancada(g: THREE.Group, m: Materiais, p: Projeto, b: Bancada): Co
     : { valor: L, de: [0, topo + 24, 2], ate: [L, topo + 24, 2] });
   if (!b.supostos.includes('profundidade')) {
     if (livres.direita.length) cotas.push({ profundidade: true, valor: D, de: [L + 7, topo, 0], ate: [L + 7, topo, D] });
-    else if (livres.esquerda.length) cotas.push({ profundidade: true, valor: D, de: [-7, topo, 0], ate: [-7, topo, D] });
+    else if (livres.esquerda.length && !bancadas(p).some(o => o.posicao.parede === b.posicao.parede && bordasLivres(p, o).direita.length)) cotas.push({ profundidade: true, valor: D, de: [-7, topo, 0], ate: [-7, topo, D] });
   }
   return cotas;
 }
@@ -216,11 +216,11 @@ export function montar(p: Projeto) {
   // Paredes vistas só por dentro, para nunca tapar o projeto
   const plano = (w: number, h: number, x: number, y: number, z: number, ry: number) => {
     const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m.parede);
-    o.position.set(x, y, z); o.rotation.y = ry; o.receiveShadow = true;
+    o.position.set(x, y, z); o.rotation.y = ry; o.receiveShadow = true; o.renderOrder = -1;
     raiz.add(o);
   };
   const tem = (q: string) => volumes(p).some(v => v.posicao.parede === q);
-  const sobra = 0.45, xe = tem('esquerda') ? 0 : -sobra, xd = W * M + (tem('direita') ? 0 : sobra), ya = 0.2, yb = Math.max(alto * M + 0.3, 1.75), zf = frente * M + sobra;
+  const sobra = 2, xe = tem('esquerda') ? 0 : -sobra, xd = W * M + (tem('direita') ? 0 : sobra), ya = -1, yb = Math.max(alto * M + 0.6, 2.1), zf = frente * M + sobra;
   plano(xd - xe, yb - ya, (xe + xd) / 2, (ya + yb) / 2, -0.002, 0);
   if (tem('esquerda')) plano(zf, yb - ya, -0.002, (ya + yb) / 2, zf / 2, Math.PI / 2);
   if (tem('direita')) plano(zf, yb - ya, W * M + 0.002, (ya + yb) / 2, zf / 2, -Math.PI / 2);

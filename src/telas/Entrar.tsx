@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { api } from './api';
+import { Logo } from './Logo';
 
 export function Entrar({ aoEntrar }: { aoEntrar: () => void }) {
   const [erro, setErro] = useState(''), [indo, setIndo] = useState(false);
   return (
     <main className="folha estreita">
-      <h1>Marmoraria Granitop</h1>
+      <Logo grande />
       <form onSubmit={async e => {
         e.preventDefault();
         setIndo(true); setErro('');

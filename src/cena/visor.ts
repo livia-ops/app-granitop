@@ -8,16 +8,16 @@ const ALTURA = 20; // da etiqueta, em px na tela
 const FOLGA = { x: 32, y: 20 };
 
 function etiqueta(texto: string) {
-  const c = document.createElement('canvas'), g = c.getContext('2d')!, k = 4, fonte = '700 52px Archivo, sans-serif';
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, k = 4, fonte = '600 48px Montserrat, sans-serif';
   g.font = fonte;
-  const largura = Math.ceil(g.measureText(texto).width / k) + 8;
+  const largura = Math.ceil(g.measureText(texto).width / k) + 12;
   c.width = largura * k; c.height = ALTURA * k;
-  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = '#14231d'; g.font = fonte; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#fff'; g.beginPath(); g.roundRect(0, 0, c.width, c.height, 6 * k); g.fill();
+  g.fillStyle = '#2b2b2b'; g.font = fonte; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(texto, c.width / 2, c.height / 2 + 4);
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false }));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, transparent: true }));
   s.renderOrder = 10;
   return { s, largura };
 }
@@ -36,7 +36,7 @@ export function abrirVisor(caixa: HTMLElement, projeto: Projeto) {
   cena.environmentIntensity = 0.3;
 
   const { raiz, cotas, pontos, centro } = montar(projeto);
-  cena.add(raiz, new THREE.HemisphereLight(0xffffff, 0x56635c, 1.05));
+  cena.add(raiz, new THREE.HemisphereLight(0xffffff, 0x707070, 1.05));
   const sol = new THREE.DirectionalLight(0xffffff, 1.45);
   sol.position.copy(centro).add(new THREE.Vector3(1.2, 3, 3));
   sol.target.position.copy(centro);

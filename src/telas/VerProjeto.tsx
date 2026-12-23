@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { abrirVisor } from '../cena/visor';
 import { volumes } from '../compartilhado/disposicao';
 import type { Projeto } from '../compartilhado/projeto';
+import { Logo } from './Logo';
 import { reais } from '../compartilhado/valores';
 
 function resumo(p: Projeto) {
@@ -21,7 +22,7 @@ export function VerProjeto({ projeto }: { projeto: Projeto }) {
   useEffect(() => {
     let fechar: (() => void) | undefined, saiu = false;
     // As cotas são desenhadas como imagem, então a fonte precisa estar pronta antes.
-    document.fonts.load('700 62px Archivo').catch(() => {}).then(() => {
+    document.fonts.load('600 48px Montserrat').catch(() => {}).then(() => {
       if (saiu || !caixa.current) return;
       try { fechar = abrirVisor(caixa.current, projeto); } catch (e) { console.error(e); setErro(true); }
     });
@@ -31,17 +32,19 @@ export function VerProjeto({ projeto }: { projeto: Projeto }) {
   return (
     <>
       <header>
-        <div>
-          <h1>Marmoraria Granitop</h1>
-          {projeto.cliente && <p className="cliente">Projeto de {projeto.cliente}</p>}
-          <p>{resumo(projeto)}</p>
+        <Logo />
+        <div className="ficha">
+          <div>
+            <h1>{projeto.cliente ? `Projeto de ${projeto.cliente}` : 'Projeto em 3D'}</h1>
+            <p>{resumo(projeto)}</p>
+          </div>
+          <div className="valor"><small>Valor do orçamento</small>{projeto.valor === null ? 'A confirmar' : reais(projeto.valor)}</div>
         </div>
-        <div className="valor"><small>Valor do orçamento</small>{projeto.valor === null ? 'A confirmar' : reais(projeto.valor)}</div>
       </header>
       <div className="visor" ref={caixa} tabIndex={0} role="img" aria-label="Modelo 3D do projeto. Use as setas para girar.">
         {erro && <p className="erro">Não foi possível abrir o 3D neste navegador.</p>}
       </div>
-      <footer><p>Arraste para girar e use dois dedos para aproximar. Imagem ilustrativa; a cor e o veio da pedra natural variam.</p></footer>
+      <footer><p>Arraste para girar, use dois dedos para aproximar. Imagem ilustrativa; a cor e o veio da pedra natural variam.</p></footer>
     </>
   );
 }

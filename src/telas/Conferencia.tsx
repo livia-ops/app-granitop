@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { conferir, volumes } from '../compartilhado/disposicao';
 import * as ed from '../compartilhado/edicao';
 import type { Peca, Projeto, Recorte } from '../compartilhado/projeto';
+import { Logo } from './Logo';
 import { lerCm } from '../compartilhado/valores';
 
 const NOMES = { bancada: 'Bancada', churrasqueira: 'Churrasqueira aérea', saia: 'Saia', rodabanca: 'Rodabanca' } as const;
@@ -92,6 +93,7 @@ export function Conferencia({ projeto: p, duvidas, foto, mudar, gerar, voltar }:
   const outras = p.pecas.filter(q => q.tipo === 'saia' || q.tipo === 'rodabanca');
   return (
     <main className="folha">
+      <Logo />
       <h1>Confira antes de gerar</h1>
       {foto && <details><summary>Ver o rascunho</summary><img src={foto} alt="Rascunho enviado" /></details>}
       {duvidas.length > 0 && <section className="aviso"><h2>Dúvidas da leitura</h2><ul>{duvidas.map(d => <li key={d}>{d}</li>)}</ul></section>}

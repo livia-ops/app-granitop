@@ -22,5 +22,5 @@ Do rascunho ao projeto 3D da marmoraria. Veja o [escopo](docs/escopo.md) e as [d
 - `servidor`: login e chamadas à IA; as instruções da leitura estão em `instrucoes.ts`
 
 ## Publicação
-A Cloudflare acompanha a branch `main` deste repositório e publica a cada envio, com `npm run build` e `npx wrangler deploy`.
+A Cloudflare acompanha a branch `main` deste repositório e publica a cada envio com `npx wrangler deploy`, que já gera a build. O comando de build lá fica vazio.
 `ANTHROPIC_API_KEY` e `SENHA` ficam só lá, em Settings > Variables & Secrets, com o tipo Secret.

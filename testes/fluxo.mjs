@@ -8,8 +8,9 @@ const lido = {
   pecas: [b('p1', 50, 0), b('p2', 92, 50, [{ tipo: 'cooktop', formato: 'retangular', largura: 58, profundidade: 50, posicao: 46, supostos: ['tipo', 'largura', 'profundidade'] }]), b('p3', 128, 142),
     { tipo: 'saia', id: 'p4', altura: 8, lados: ['frente'], supostos: s }],
 };
+const escuro = process.argv[4] === 'escuro';
 const nav = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-const p = await nav.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 });
+const p = await nav.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, colorScheme: escuro ? 'dark' : 'light' });
 p.on('pageerror', e => console.log('ERRO', e.message));
 p.on('dialog', d => d.accept());
 let enviado;
@@ -19,10 +20,10 @@ await p.route('**/api/alterar', r => {
   n.pecas[0].recortes = [{ tipo: 'cuba', formato: 'oval', largura: 40, profundidade: 32, posicao: 25, supostos: [] }];
   return r.fulfill({ json: { ...n, resposta: 'Pus um lavatório oval no trecho de 50.' } });
 });
-const tirar = (n, fullPage = true) => p.screenshot({ path: `${pasta}/f${n}.png`, fullPage });
+const tirar = (n, fullPage = true) => p.screenshot({ path: `${pasta}/${escuro ? 'e' : 'f'}${n}.png`, fullPage });
 await p.goto('http://localhost:5199/');
 await p.getByLabel('Senha').fill('errada'); await p.getByRole('button', { name: 'Entrar' }).click();
-await p.getByText('Senha incorreta.').waitFor();
+await p.getByText('Senha incorreta.').waitFor(); await tirar(0);
 await p.getByLabel('Senha').fill('teste-local'); await p.getByRole('button', { name: 'Entrar' }).click();
 await p.locator('input[type=file]').setInputFiles(foto);
 await p.locator('.foto img').waitFor();
